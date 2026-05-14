@@ -1,0 +1,269 @@
+syntax = "proto3";
+
+// Onde — AI / Article 12 Event Schemas (REPACKAGING.FULL steps 21, 22, 24, 25).
+//
+// These messages are reference payload schemas for events that demonstrate
+// EU AI Act Article 12 ("record-keeping") and Article 32 RGPD (security of
+// processing) coverage. They are payloads — they live inside
+// CarveEvent.payload bytes — and therefore do NOT touch the canonical
+// preimage (§3.3 of the technical spec). Cross-impl harness: byte-identity
+// preserved by construction.
+//
+// Rationale per pivot to "cryptographic evidence layer for regulated event
+// logging" (D2 / pivot v0):
+//
+// - AI inference events (Article 12.2(a) "process and outcome") capture
+//   model identity, input data reference, decision, and confidence at the
+//   moment a model produces a decision affecting a person. Combined with
+//   the chain envelope's signature + HLC, an auditor can prove WHO said
+//   WHAT WHEN with cryptographic non-repudiation.
+//
+// - Human oversight events (Article 12.2(d) "human oversight measures")
+//   record operator review of an AI decision — approve/override/escalate
+//   — chained to the inference event via CarveEvent.intended_after. This
+//   produces an unbroken evidence trail from automated decision to human
+//   final action.
+//
+// - AI session events (Article 12.2(a) batch/multi-step support) bracket
+//   a sequence of related inference events so an auditor can prove "all
+//   decisions in this batch were produced under the same model + config"
+//   without per-event metadata duplication.
+//
+// - Retention events (Article 12.3) record archival decisions: which
+//   events were partitioned into a long-term archive, the policy applied,
+//   and the resulting archive proof hash. The retention event is itself
+//   chained, so an auditor can prove the archival was authorised and
+//   audit-trail-preserving.
+//
+// .ctp persisted: a verifier reading any chain that contains these payloads
+// must be able to interpret them byte-for-byte. Field numbers therefore
+// follow the same evolution rules as CarveEventProto (see
+// docs/proto-evolution.md): reserved 100..127 on every message, additions
+// go in the cheap range 9..99 when needed.
+//
+// Pseudonymization annotations (REPACKAGING.FULL step 26): fields holding
+// personal data carry an // @PII comment marker. The reference SDK
+// implementation in onde-sdk-java applies a Pseudonymizer to fields marked
+// with the @PII annotation at produce-time. See io.carvetrace.sdk.pii in
+// onde-sdk-java for the runtime side.
+
+package io.carvetrace.protocol.ai;
+
+option java_package = "io.carvetrace.protocol.ai.proto";
+option java_multiple_files = true;
+option java_outer_classname = "AiEventProto";
+
+// =====================================================================
+// AI Inference Event — REPACKAGING.FULL step 21 (Article 12.2(a))
+// =====================================================================
+//
+// Captures one model decision at the moment it was produced. The chain
+// envelope's signature signs this whole payload; the HLC orders it
+// causally; intended_after on the envelope optionally references the
+// session-start (see AiSessionEvent below).
+//
+// Field semantics:
+// - model_id: stable identifier of the model in the deployer's inventory
+//     (e.g. "credit-scoring-v3.4.1"). Free-form, ≤ 256 UTF-8 bytes.
+// - model_version_hash: SHA-256 of the model artefact bytes; pins the
+//     EXACT model that produced this decision. 32 bytes.
+// - input_data_reference: opaque reference to the input data — typically
+//     an external storage URI ("s3://bucket/inputs/abc123") or a content
+//     hash. The Onde SDK pseudonymizes this field at produce-time when
+//     the application's payload-builder marks the field @PII, per
+//     REPACKAGING.FULL step 26. Free-form, ≤ 1024 UTF-8 bytes.
+// - decision: free-form decision output — "APPROVED", "REJECTED",
+//     "ESCALATE", or a structured JSON blob for multi-output models.
+//     ≤ 4096 UTF-8 bytes.
+// - confidence: model-reported confidence in [0.0, 1.0]. Negative or
+//     > 1.0 values are accepted (some calibrated models emit logits
+//     outside the unit interval); the verifier surfaces them verbatim.
+// - inference_hlc: HLC at the moment the model produced its output
+//     (NOT the moment the event was written — the two may differ when
+//     the SDK batches writes). Matches §3.3 wire format.
+// - subject_pseudonym: optional pseudonymized subject identifier — when
+//     the inference is about a person, this is the result of applying
+//     the configured Pseudonymizer to the subject's natural identifier.
+//     Empty when the inference is not about an identified person.
+//     ≤ 256 UTF-8 bytes. // @PII (already pseudonymized)
+// - reason_codes: optional explanation codes — model-specific tokens
+//     that the operator can use for SHAP-style explainability mapping.
+//     Free-form list, each ≤ 64 UTF-8 bytes.
+// - context_hash: optional SHA-256 of the surrounding context (feature
+//     vector, prompt, ...). 32 bytes when present, empty when absent.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message AiInferenceEvent {
+    string model_id              = 1;
+    bytes  model_version_hash    = 2;  // 32 bytes
+    string input_data_reference  = 3;  // @PII — pseudonymize before write
+    string decision              = 4;
+    double confidence            = 5;
+    int64  inference_hlc         = 6;
+    string subject_pseudonym     = 7;  // already pseudonymized
+    repeated string reason_codes = 8;
+    bytes  context_hash          = 9;  // 32 bytes when present, empty otherwise
+    reserved 100 to 127;
+}
+
+// =====================================================================
+// Human Oversight Event — REPACKAGING.FULL step 22 (Article 12.2(d))
+// =====================================================================
+//
+// Records an operator's review of an AI decision. The CarveEvent envelope
+// holding this payload SHOULD set intended_after to [inference_event_hash]
+// so a verifier can prove the oversight event causally followed the
+// decision it reviews. Two nested signature paths:
+// - The envelope signature (CarveEvent.producerSignature) is by the
+//   producer running the oversight workflow.
+// - The reviewer's signature (reviewer_signature below) is by the
+//   reviewer's personal key — proves WHO reviewed.
+//
+// Field semantics:
+// - inference_event_hash: 32-byte chain hash of the AiInferenceEvent
+//     being reviewed.
+// - reviewer_id: stable identifier of the human reviewer
+//     (e.g. "reviewer-12345" or a pseudonym). // @PII
+// - action: one of APPROVE | OVERRIDE | ESCALATE | DEFER.
+// - override_decision: when action == OVERRIDE, the reviewer's
+//     replacement decision (same value space as
+//     AiInferenceEvent.decision). Empty otherwise.
+// - rationale: free-form reviewer rationale (≤ 8192 UTF-8 bytes).
+// - reviewed_hlc: HLC at the moment the reviewer submitted the decision.
+// - reviewer_key_fingerprint: 32-byte SHA-256 of the reviewer's DER
+//     public key — pins the reviewer's identity to a key.
+// - reviewer_signature: ECDSA signature by the reviewer's key over
+//     (inference_event_hash || action enum byte || override_decision ||
+//      rationale || reviewed_hlc big-endian). Distinct from the envelope
+//     signature; verifies independently.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message HumanOversightEvent {
+    bytes  inference_event_hash      = 1;  // 32 bytes
+    string reviewer_id               = 2;  // @PII
+    OversightAction action           = 3;
+    string override_decision         = 4;  // empty unless action == OVERRIDE
+    string rationale                 = 5;
+    int64  reviewed_hlc              = 6;
+    bytes  reviewer_key_fingerprint  = 7;  // 32 bytes
+    bytes  reviewer_signature        = 8;  // ECDSA over reviewer-preimage
+    reserved 100 to 127;
+}
+
+// .ctp persisted — DO NOT add or remove enum values without an OWP major
+// version bump (per OWP §6.4 unknown-enum-value handling).
+enum OversightAction {
+    OVERSIGHT_ACTION_UNSPECIFIED = 0;  // protobuf3 requires a 0 default
+    APPROVE                      = 1;
+    OVERRIDE                     = 2;
+    ESCALATE                     = 3;
+    DEFER                        = 4;
+}
+
+// =====================================================================
+// AI Session Event — REPACKAGING.FULL step 24 (Article 12.2(a) batch)
+// =====================================================================
+//
+// Brackets a related sequence of AiInferenceEvents — for example, all
+// inferences a hiring-screening pipeline produces during one batch run.
+// The session-start event records the model + config; the session-end
+// event records the final state. Inference events within the session
+// SHOULD set intended_after to [session_start_hash] (the SDK's
+// CarveSession API does this automatically).
+//
+// AiSessionEvent uses a oneof to keep both variants in the same chain
+// schema (consistent with LifecycleEvent's pattern).
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message AiSessionEvent {
+    oneof event {
+        AiSessionStarted started = 1;
+        AiSessionEnded   ended   = 2;
+    }
+    reserved 100 to 127;
+}
+
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message AiSessionStarted {
+    string session_id      = 1;  // operator-chosen, ≤ 128 UTF-8 bytes
+    string model_id        = 2;  // matches AiInferenceEvent.model_id
+    bytes  model_version_hash = 3;  // 32 bytes
+    string config_json     = 4;  // optional config snapshot (≤ 16 KiB)
+    int64  started_hlc     = 5;
+    int64  expected_end_hlc = 6;  // 0 when unknown; default 24h timeout
+    map<string, string> metadata = 7;  // free-form session tags
+    reserved 100 to 127;
+}
+
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message AiSessionEnded {
+    string session_id      = 1;
+    bytes  session_start_hash = 2;  // 32 bytes — chain hash of the matching session_started
+    EndReason reason       = 3;
+    int64  ended_hlc       = 4;
+    uint64 inference_count = 5;  // optional — how many inferences fired during the session
+    reserved 100 to 127;
+}
+
+// .ctp persisted — DO NOT add or remove enum values without an OWP major
+// version bump (per OWP §6.4).
+enum EndReason {
+    END_REASON_UNSPECIFIED = 0;
+    NORMAL                 = 1;  // session.close() called
+    TIMEOUT                = 2;  // session_end auto-emitted on timeout
+    OPERATOR_ABORT         = 3;
+    ERROR                  = 4;
+}
+
+// =====================================================================
+// Retention Event — REPACKAGING.FULL step 25 (Article 12.3)
+// =====================================================================
+//
+// Records an archival decision: which events were partitioned into a
+// long-term archive (typically a `.ctp` file uploaded to cold storage),
+// the policy applied, and the proof hashes anchoring the archive.
+//
+// Customer-controlled deletion from the primary EventSink (when supported
+// — see EventSink.supportsDelete) MUST be preceded by a successful
+// archival proof; the RetentionEvent records that the archive exists
+// before the delete fires.
+//
+// Field semantics:
+// - policy_yaml: the YAML policy DSL applied (see CarveRetention API).
+//     ≤ 16 KiB. Recorded verbatim so an auditor can replay the partition
+//     decision deterministically.
+// - pre_retention_chain_root: 32-byte chain head of the producer at the
+//     moment retention started. The boundary marker for "what was in
+//     scope".
+// - post_retention_chain_root: 32-byte chain head of the producer after
+//     retention completed. For non-deleting retention this equals
+//     pre_retention_chain_root + the retention event itself; for deleting
+//     retention this is the head of the chain restricted to the kept set.
+// - archive_proof_hash: SHA-256 of the produced .ctp file containing the
+//     archived events. The .ctp itself is uploaded to the archive sink
+//     (typically S3) by the CarveRetention API.
+// - archive_uri: opaque pointer to the archive storage location (e.g.
+//     "s3://onde-archive-prod/year=2024/...."). ≤ 1024 UTF-8 bytes.
+// - archived_event_count: how many events landed in the archive.
+// - rfc3161_token: optional DER-encoded TimeStampToken anchoring the
+//     archival timestamp to an external TSA (REUSES the D50.1
+//     ExternalTimeAnchor RFC 3161 mechanism; verifier validates the
+//     same way).
+// - delete_from_primary: whether the customer opted in to delete the
+//     archived events from the primary EventSink. Recorded for audit
+//     even when false.
+// - applied_hlc: HLC at the moment retention completed.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message RetentionEvent {
+    string policy_yaml                = 1;
+    bytes  pre_retention_chain_root   = 2;  // 32 bytes
+    bytes  post_retention_chain_root  = 3;  // 32 bytes
+    bytes  archive_proof_hash         = 4;  // 32 bytes — SHA-256 of the .ctp
+    string archive_uri                = 5;
+    uint64 archived_event_count       = 6;
+    bytes  rfc3161_token              = 7;  // empty when not TSA-anchored
+    bool   delete_from_primary        = 8;
+    int64  applied_hlc                = 9;
+    reserved 100 to 127;
+}

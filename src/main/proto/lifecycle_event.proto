@@ -1,0 +1,361 @@
+syntax = "proto3";
+
+// Onde — Producer Lifecycle Events (T14, prompt 03.04).
+//
+// These messages are the canonical payload schemas for events on the
+// reserved /lifecycle/{producerId} chain. The chain itself uses the same
+// hash-chain primitives as a data chain — the lifecycle envelope is just
+// what goes into CarveEvent.payload bytes for events on that chain.
+//
+// Lifecycle events are AUTHORITATIVE. The CarveEvent.signature field at
+// the envelope level signs the whole event including this payload, so a
+// single primary signature already authenticates the lifecycle action.
+// The optional counter_signature in the envelope is a second signature
+// (typically an ops-team key) for regulated decommissioning paths
+// (T14 §23.2). The transferred-event payload carries a third signature
+// inside the proto — the new key signing over the producer_id +
+// fingerprint of the new key — proving control of the new keypair.
+//
+// .ctp persisted: a verifier reading the lifecycle chain on a future
+// witness must be able to interpret these payloads byte-for-byte. Field
+// numbers therefore follow the same evolution rules as CarveEventProto
+// (see docs/proto-evolution.md): reserved 100..127 on every message,
+// and additions go in the cheap range 9..99 when needed.
+
+package io.carvetrace.protocol.lifecycle;
+
+option java_package = "io.carvetrace.protocol.lifecycle.proto";
+option java_multiple_files = true;
+option java_outer_classname = "LifecycleEventProto";
+
+// Envelope payload for any lifecycle event. Exactly one variant in the
+// oneof is set per event. The counter_signature is optional and applies
+// to whichever variant is set.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message LifecycleEvent {
+    oneof event {
+        ProducerSuspended      suspended              = 1;
+        ProducerResumed        resumed                = 2;
+        ProducerDecommissioned decommissioned         = 3;
+        ProducerTransferred    transferred            = 4;
+        SegmentRotation        segment_rotation       = 5;   // added in 0.2.0 (D43 / 09.06.5)
+        AggregationPartial     aggregation_partial    = 6;   // added in 0.2.0 (D44.5 / 09.08)
+        IndexEntry             index_entry            = 7;   // added in 0.2.0 (D45.3 / 09.09)
+        NodeTrustEstablished   node_trust_established = 9;   // added in 0.2.0 (D46.3 / 09.10)
+        NodeCertRotated        node_cert_rotated      = 10;  // added in 0.2.0 (D46.3 / 09.10)
+        NodeTrustRevoked       node_trust_revoked     = 11;  // added in 0.2.0 (D46.3 / 09.10)
+        ProducerRegistered     producer_registered    = 12;  // added in 0.2.0 (D47 / 09.11)
+        ConsumerError          consumer_error         = 13;  // added in 0.2.0 (D47.2 / 09.11)
+        ExternalTimeAnchor     external_time_anchor   = 14;  // added in 0.2.0 (D50.1 / 09.14)
+    }
+    bytes counter_signature = 8;  // optional — ops-team co-sign over the CarveEvent preimage
+    reserved 100 to 127;
+}
+
+// Reasons used in suspended / decommissioned events. The string is
+// free-form (so operators can add custom reasons without bumping the
+// proto), but these constants document the canonical values.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ProducerSuspended {
+    string producer_id        = 1;
+    string reason             = 2;  // e.g. "MAINTENANCE", "INCIDENT_INVESTIGATION"
+    int64  expected_resume_at = 3;  // millis since epoch; 0 = unknown
+    bytes  last_event_hash    = 4;  // 32 bytes — head of the data chain at suspend time
+    reserved 100 to 127;
+}
+
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ProducerResumed {
+    string producer_id   = 1;
+    int64  resumed_at    = 2;  // millis since epoch
+    reserved 100 to 127;
+}
+
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ProducerDecommissioned {
+    string producer_id            = 1;
+    string reason                 = 2;  // e.g. "SERVICE_RETIRED", "SUDDEN_FAILURE"
+    bytes  last_event_hash        = 3;  // 32 bytes — final head of the data chain
+    string final_snapshot_id      = 4;  // optional — snapshot covering up to last_event_hash
+    string successor_producer_id  = 5;  // optional — pointer to the replacement producer
+    reserved 100 to 127;
+}
+
+// Ownership transfer. The CarveEvent envelope carries the OLD key's
+// signature (because the writer is still the old producer). The new
+// key signs over (producer_id, new_producer_key_fingerprint) and the
+// signature lives inside this payload so verifiers can confirm both
+// halves of the dual-signature contract.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ProducerTransferred {
+    string producer_id                  = 1;
+    bytes  old_producer_key_fingerprint = 2;  // 32 bytes — SHA-256 of old DER public key
+    bytes  new_producer_key             = 3;  // DER-encoded new public key
+    bytes  new_key_signature            = 4;  // ECDSA sig by NEW key over the canonical preimage
+    reserved 100 to 127;
+}
+
+// Segment rotation event. Appended to the producer's chain when the active
+// segment seals (time-based per segment.rotation_utc_hour, size-based per
+// segment.max_bytes, manual via CLI, or producer-stop shutdown). The event
+// is itself a chain entry: it carries its own canonical preimage (§3.3
+// of the technical spec) and is signed by the producer's private key like
+// any other event.
+//
+// Verifiers traversing the chain see segment_rotation events as ordinary
+// chain entries; they do not require special handling beyond reading the
+// new schema_hash. SegmentRotation.segment_root is the Merkle root of the
+// segment that just sealed; parent_segment_root is the previous segment's
+// root (or 32 zero bytes for index 0).
+//
+// Added in onde-protocol 0.2.0 per D43 / prompt 09.06.5.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message SegmentRotation {
+    uint64 segment_index        = 1;  // 0-based; 0 = first segment after producer registration
+    bytes  segment_root         = 2;  // 32 bytes — Merkle root of the rotated segment
+    bytes  parent_segment_root  = 3;  // 32 bytes — segment_root of (segment_index - 1); zeros for 0
+    int64  rotation_hlc         = 4;  // HLC at the moment of rotation
+    uint64 leaf_count           = 5;  // event count in the rotated segment
+    RotationTrigger trigger     = 6;  // why rotation fired
+    reserved 100 to 127;
+}
+
+// Why a segment rotation fired. Verifiers MAY surface this to operators
+// for operational diagnostics; it does NOT influence the cryptographic
+// PASS/FAIL outcome.
+//
+// .ctp persisted — DO NOT add or remove enum values without an OWP major
+// version bump (per OWP §6.4 unknown-enum-value handling).
+enum RotationTrigger {
+    ROTATION_TRIGGER_UNSPECIFIED = 0;  // protobuf3 requires a 0 default
+    TIME_BASED                   = 1;  // segmentRotationUtcHour reached
+    SIZE_BASED                   = 2;  // segmentMaxBytes exceeded
+    MANUAL                       = 3;  // operator-initiated via CLI
+    PRODUCER_STOP                = 4;  // producer shutdown sealed the segment
+}
+
+// Index-entry lifecycle event (D45.3, prompt 09.09). Emitted by Onde Store
+// on every primary chain event, into a reserved index/{producer_id} chain
+// (D45.2). One IndexEntry per primary event; carries the fields needed to
+// reconstruct the RocksDB query index (D45.1) deterministically on restart
+// (D45.5). The index chain is itself a normal hash-chained chain — same
+// chain construction, same signatures — so tampering with any entry breaks
+// the chain.
+//
+// primary_event_hash: 32-byte SHA-256 of the primary event being indexed.
+// event_type: free-form domain identifier (e.g. "payment.processed");
+//   indexed by cf_type_time. Bounded to 256 UTF-8 bytes.
+// hlc: HLC of the primary event; indexed by cf_type_time and cf_schema.
+// producer_seq: 0-based monotonic per-producer sequence number; indexed
+//   by cf_seq.
+// schema_hash: 32-byte schema fingerprint of the primary event; indexed
+//   by cf_schema.
+//
+// Added in onde-protocol 0.2.0 per D45.3 / prompt 09.09.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers. Index
+// chains are NOT exported in .ctp proofs by default, but auditors can
+// request them; field-number stability is the same contract as any
+// other lifecycle event.
+message IndexEntry {
+    bytes  primary_event_hash = 1;  // 32 bytes — SHA-256 of the indexed primary event
+    string event_type         = 2;  // domain identifier, ≤ 256 UTF-8 bytes
+    int64  hlc                = 3;  // HLC of the primary event (matches §3.3 wire format)
+    uint64 producer_seq       = 4;  // 0-based monotonic per-producer sequence
+    bytes  schema_hash        = 5;  // 32 bytes — schema fingerprint of the primary event
+    reserved 100 to 127;
+}
+
+// Aggregation partial-input event (D44.5, prompt 09.08). Emitted by an
+// @OndeAggregationProducer-annotated method on every input event received,
+// so that aggregator restart can deterministically reconstruct in-progress
+// joins from the producer's own log alone (no external state store needed).
+//
+// aggregation_id is a stable identifier for the join group (typically
+// derived from the @OndeAggregationProducer.correlationKey value, e.g.
+// the orderId for a per-order join). received_hash is the chain hash of
+// the input event that just arrived. waiting_for is the set of input-log
+// names (or per-input correlation tokens) the join still needs before the
+// developer's method can be invoked. partial_state is an opaque bag
+// for application-specific intermediate state — the framework does not
+// interpret it; recovery code reads it back verbatim.
+//
+// On producer restart the framework replays its own log, extracts every
+// AggregationPartial event, reconstructs the join state, replays the
+// upstream input logs from the recorded predecessor positions
+// (waiting_for entries' chain heads), and resumes. The exactly-once
+// guarantee is enforced by DeduplicationIndex (D44.4) on the OUTPUT
+// write; AggregationPartial is purely state-recovery scaffolding.
+//
+// Added in onde-protocol 0.2.0 per D44.5 / prompt 09.08.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message AggregationPartial {
+    string aggregation_id        = 1;  // join correlation id (e.g. orderId)
+    bytes  received_hash         = 2;  // 32 bytes — chain hash of the just-received input
+    repeated bytes waiting_for   = 3;  // remaining input identifiers / correlation tokens
+    bytes  partial_state         = 4;  // opaque application state; framework-uninterpreted
+    reserved 100 to 127;
+}
+
+// Node-trust establishment event (D46.3, prompt 09.10). Emitted by Onde Store
+// onto the reserved node-trust/{cluster_id} chain when a peer node is first
+// trusted (per the configured TrustEstablishmentPolicy — TOFC by default in
+// v0.1.0). The chain itself is built like any other Onde chain: each event
+// carries the standard envelope (parent_hash, hlc, schema_hash, producer-key
+// fingerprint, ECDSA signature) and is signed by the local node's signing
+// key.
+//
+// node_id: peer node's logical identity (matches OndeNodeServerConfig.nodeId).
+// cert_hash: SHA-256 of the peer's X.509 certificate DER bytes; primary
+//   identity discriminator inside the trust store.
+// cert_der: the full DER-encoded X.509 cert bytes; lets restart-rebuild
+//   reconstruct the trust store without out-of-band cert distribution.
+// established_hlc: HLC at the moment trust was established.
+// established_via: free-form name of the policy implementation that approved
+//   the peer (e.g. "TrustOnFirstConnectPolicy"); aids audit.
+//
+// Added in onde-protocol 0.2.0 per D46.3 / prompt 09.10.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message NodeTrustEstablished {
+    string node_id          = 1;
+    bytes  cert_hash        = 2;  // 32 bytes — SHA-256 of peer's cert DER
+    bytes  cert_der         = 3;  // peer's full X.509 cert (DER)
+    int64  established_hlc  = 4;  // HLC at trust establishment
+    string established_via  = 5;  // policy implementation name
+    reserved 100 to 127;
+}
+
+// Node certificate rotation event (D46.5, prompt 09.10). Emitted onto the
+// node-trust chain when an operator runs `onde rotate-node-key` on a node.
+// References both old and new cert hashes plus an absolute HLC at which
+// the old cert is to be retired (operator-configurable; default 7 days from
+// rotation). Peers replicating the event update their trust store to accept
+// the new cert immediately and continue accepting the old cert until
+// old_cert_retire_hlc.
+//
+// After old_cert_retire_hlc passes, any node may emit a follow-up
+// NodeTrustRevoked(reason="rotation_complete") for the old cert hash.
+//
+// Added in onde-protocol 0.2.0 per D46.5 / prompt 09.10.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message NodeCertRotated {
+    string node_id              = 1;
+    bytes  old_cert_hash        = 2;  // 32 bytes — SHA-256 of previous cert DER
+    bytes  new_cert_hash        = 3;  // 32 bytes — SHA-256 of replacement cert DER
+    bytes  new_cert_der         = 4;  // replacement cert (DER)
+    int64  rotated_hlc          = 5;  // HLC of rotation
+    int64  old_cert_retire_hlc  = 6;  // HLC after which old cert is no longer valid
+    reserved 100 to 127;
+}
+
+// Node-trust revocation event (D46.6, D46.7, prompt 09.10). Emitted onto the
+// node-trust chain when:
+// (a) An operator runs `onde trust revoke-node` (reason="compromise")
+// (b) A cert rotation TTL expires (reason="rotation_complete")
+// (c) A peer cert presented at handshake time is past notAfter
+//     (reason="expired") — auto-revoke per D46.6
+// (d) A node is decommissioned (reason="decommission")
+//
+// reason is free-form to allow custom operational reasons but the four
+// canonical values above are recognised by NodeTrustStore for audit
+// surfacing.
+//
+// Added in onde-protocol 0.2.0 per D46.7 / prompt 09.10.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message NodeTrustRevoked {
+    string node_id     = 1;
+    bytes  cert_hash   = 2;  // 32 bytes — SHA-256 of revoked cert DER
+    string reason      = 3;  // "compromise" | "decommission" | "rotation_complete" | "expired"
+    int64  revoked_hlc = 4;  // HLC of revocation
+    reserved 100 to 127;
+}
+
+// Producer-registered event (D47 / 09.11). Emitted by OndeRuntime once the
+// first @CarveProducer call lands for a given producerId — provides an
+// audit anchor "when this producer started writing". hlc is the HLC at
+// registration; producer_key_fingerprint is a 32-byte SHA-256 of the
+// producer's DER public key (matches the chain envelope's
+// producer_key_fingerprint field).
+//
+// Optional metadata captures application-supplied tags (host, version,
+// commit hash) — free-form key/value pairs, not interpreted by the
+// framework.
+//
+// Added in onde-protocol 0.2.0 per D47 / prompt 09.11.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ProducerRegistered {
+    string producer_id              = 1;
+    bytes  producer_key_fingerprint = 2;  // 32 bytes — SHA-256 of producer DER public key
+    int64  registered_hlc           = 3;  // HLC at registration
+    map<string, string> metadata    = 4;  // free-form application tags
+    reserved 100 to 127;
+}
+
+// Consumer-error event (D47.2 / 09.11). Emitted by ConsumerDispatcher's
+// error reporter when the developer's @CarveConsumer method throws an
+// uncaught exception. Operators replay the consumer chain to reconstruct
+// failure history without consulting application logs.
+//
+// failing_event_hash is the 32-byte chain hash of the event the consumer
+// was processing when the exception fired.
+// exception_class is the FQCN of the thrown exception (Throwable subclass).
+// exception_message is the exception's message text (may be empty).
+// failed_at_hlc is the HLC observed at the failure moment.
+//
+// The dispatcher itself is responsible for emitting this event; v0.1.0
+// emission is via OndeAnnotationRegistrar's withErrorReporter wiring, which
+// records to OndeMetrics by default. Wiring this event onto the lifecycle
+// chain is application-controlled in v0.1.0 — applications hand a callback
+// that builds + signs the ConsumerError event and persists it via the
+// usual OndeRuntime.invokeProducer entry point.
+//
+// Added in onde-protocol 0.2.0 per D47.2 / prompt 09.11.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ConsumerError {
+    string consumer_id        = 1;
+    bytes  failing_event_hash = 2;  // 32 bytes — hash of event being processed at failure
+    string exception_class    = 3;  // FQCN of the thrown exception
+    string exception_message  = 4;  // exception message text (may be empty)
+    int64  failed_at_hlc      = 5;  // HLC at the failure moment
+    reserved 100 to 127;
+}
+
+// External time anchor (D50.1, prompt 09.14). Records an externally-issued
+// RFC 3161 trusted timestamp anchored to a specific chain-head hash. Emitted
+// as ordinary chain leaves by Witness or Store on the producer's normal
+// chain (NOT on a separate sidechain) on a configured cadence (default 1
+// hour; see D50.3).
+//
+// anchored_chain_hash: 32-byte SHA-256 of the chain head at anchor time. The
+//   RFC 3161 token's messageImprint MUST equal this value byte-for-byte.
+// rfc3161_token: DER-encoded TimeStampToken (RFC 3161 §2.4.2). The verifier
+//   parses this with Bouncy Castle's TimeStampToken API and validates the
+//   TSA signature against the configured TSA trust roots (D50.5).
+// tsa_identity: human-readable TSA identifier (e.g. "DigiCert SHA-256 RSA4096
+//   TSA"). Free-form; aids operator diagnostics; the cryptographic identity
+//   lives in the token's signerInfo.
+// anchored_hlc: HLC at the moment of anchor emission. The verifier uses this
+//   plus the surrounding leaves' HLC to perform the genTime-vs-HLC sanity
+//   check (D50.4) — genTime MUST fall within [hlc(parent), hlc(next)] under
+//   a configurable skew window (default ±5 minutes).
+//
+// Added in onde-protocol 0.2.0 per D50.1 / prompt 09.14.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ExternalTimeAnchor {
+    bytes  anchored_chain_hash = 1;  // 32 bytes — SHA-256 chain head at anchor time
+    bytes  rfc3161_token       = 2;  // DER-encoded TimeStampToken
+    string tsa_identity        = 3;  // human-readable TSA identifier
+    int64  anchored_hlc        = 4;  // HLC at anchor time
+    reserved 100 to 127;
+}
