@@ -4,8 +4,8 @@
  */
 package io.carvetrace.protocol.ai;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.carvetrace.protocol.ai.proto.AiInferenceEvent;

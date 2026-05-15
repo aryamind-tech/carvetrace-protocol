@@ -4,8 +4,8 @@
  */
 package io.carvetrace.protocol.report;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.carvetrace.protocol.report.proto.Anomaly;
