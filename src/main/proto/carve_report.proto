@@ -169,3 +169,36 @@ message Attestation {
   bytes producer_key_fingerprint = 3;  // 32-byte SHA-256 of SPKI DER
   int64 attestation_hlc = 4;
 }
+
+// A spotlight proof : evidence that ONE specific event was signed and is part of
+// the chain. Used by `carvetrace prove-event` to produce a portable single-event
+// audit artefact (e.g., for a customer dispute over a single transaction).
+//
+// The verifier reconstructs the Merkle root from (event_hash, leaf_index, merkle_path)
+// and compares with chain_root. If they match, the event is cryptographically
+// proven to belong to the chain whose root is signed by the producer.
+message SpotlightProof {
+  string schema_version = 1;          // "carvetrace.spotlight.v1"
+  int64 generated_at_hlc = 2;
+
+  string carve_data_source = 3;       // descriptor of the carve-data dir
+  string tx_id = 4;                    // human-readable transaction identifier
+  string tx_id_field = 5;              // payload field used to extract tx_id
+
+  // The event itself.
+  bytes event_payload = 6;             // raw payload bytes (PII pseudonymised upstream)
+  bytes event_hash = 7;                // SHA-256 of the canonical preimage
+  bytes parent_hash = 8;               // chain link
+  int64 event_hlc = 9;
+  bytes event_signature = 10;          // producer's ECDSA over the preimage
+  bytes producer_key_fingerprint = 11; // 32-byte SHA-256 of producer SPKI DER
+
+  // Merkle inclusion proof in the chain segment whose root is `chain_root`.
+  uint64 leaf_index = 12;
+  bytes merkle_path = 13;              // concat of sibling 32-byte hashes (sibling-only path)
+  uint64 total_leaves = 14;            // size of the segment the proof is computed over
+  bytes chain_root = 15;               // 32-byte Merkle root of the segment
+
+  // Optional TSA tokens covering chain_root.
+  repeated TsaAnchor tsa_anchors = 16;
+}
