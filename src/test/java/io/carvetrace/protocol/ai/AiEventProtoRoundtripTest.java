@@ -22,14 +22,15 @@ class AiEventProtoRoundtripTest {
 
     @Test
     void ai_inference_roundtrip() throws InvalidProtocolBufferException {
-        AiInferenceEvent original = AiInferenceEvent.newBuilder()
-                .setModelId("test-model-v1.0")
-                .setModelVersionHash(ByteString.copyFrom(new byte[32]))
-                .setInputDataReference("s3://test/abc")
-                .setDecision("APPROVED")
-                .setConfidence(0.94)
-                .setInferenceHlc(1234567890123L)
-                .build();
+        AiInferenceEvent original =
+                AiInferenceEvent.newBuilder()
+                        .setModelId("test-model-v1.0")
+                        .setModelVersionHash(ByteString.copyFrom(new byte[32]))
+                        .setInputDataReference("s3://test/abc")
+                        .setDecision("APPROVED")
+                        .setConfidence(0.94)
+                        .setInferenceHlc(1234567890123L)
+                        .build();
         byte[] bytes = original.toByteArray();
         AiInferenceEvent decoded = AiInferenceEvent.parseFrom(bytes);
         assertEquals(original, decoded);
@@ -39,15 +40,16 @@ class AiEventProtoRoundtripTest {
 
     @Test
     void human_oversight_roundtrip() throws InvalidProtocolBufferException {
-        HumanOversightEvent original = HumanOversightEvent.newBuilder()
-                .setInferenceEventHash(ByteString.copyFrom(new byte[32]))
-                .setReviewerId("reviewer-abc")
-                .setAction(OversightAction.APPROVE)
-                .setRationale("Confirmed.")
-                .setReviewedHlc(1234L)
-                .setReviewerKeyFingerprint(ByteString.copyFrom(new byte[32]))
-                .build();
-        AiInferenceEvent.parseFrom(new byte[0]);  // exercise parser
+        HumanOversightEvent original =
+                HumanOversightEvent.newBuilder()
+                        .setInferenceEventHash(ByteString.copyFrom(new byte[32]))
+                        .setReviewerId("reviewer-abc")
+                        .setAction(OversightAction.APPROVE)
+                        .setRationale("Confirmed.")
+                        .setReviewedHlc(1234L)
+                        .setReviewerKeyFingerprint(ByteString.copyFrom(new byte[32]))
+                        .build();
+        AiInferenceEvent.parseFrom(new byte[0]); // exercise parser
         byte[] bytes = original.toByteArray();
         HumanOversightEvent decoded = HumanOversightEvent.parseFrom(bytes);
         assertEquals(original, decoded);
@@ -56,20 +58,24 @@ class AiEventProtoRoundtripTest {
 
     @Test
     void ai_session_started_ended_oneof() throws InvalidProtocolBufferException {
-        AiSessionEvent started = AiSessionEvent.newBuilder()
-                .setStarted(AiSessionStarted.newBuilder()
-                        .setSessionId("batch-2026-05-14")
-                        .setModelId("model-v1")
-                        .setStartedHlc(1000L)
-                        .build())
-                .build();
-        AiSessionEvent ended = AiSessionEvent.newBuilder()
-                .setEnded(AiSessionEnded.newBuilder()
-                        .setSessionId("batch-2026-05-14")
-                        .setReason(EndReason.NORMAL)
-                        .setEndedHlc(2000L)
-                        .build())
-                .build();
+        AiSessionEvent started =
+                AiSessionEvent.newBuilder()
+                        .setStarted(
+                                AiSessionStarted.newBuilder()
+                                        .setSessionId("batch-2026-05-14")
+                                        .setModelId("model-v1")
+                                        .setStartedHlc(1000L)
+                                        .build())
+                        .build();
+        AiSessionEvent ended =
+                AiSessionEvent.newBuilder()
+                        .setEnded(
+                                AiSessionEnded.newBuilder()
+                                        .setSessionId("batch-2026-05-14")
+                                        .setReason(EndReason.NORMAL)
+                                        .setEndedHlc(2000L)
+                                        .build())
+                        .build();
         AiSessionEvent rs = AiSessionEvent.parseFrom(started.toByteArray());
         AiSessionEvent re = AiSessionEvent.parseFrom(ended.toByteArray());
         assertEquals(AiSessionEvent.EventCase.STARTED, rs.getEventCase());
@@ -80,16 +86,17 @@ class AiEventProtoRoundtripTest {
 
     @Test
     void retention_event_roundtrip() throws InvalidProtocolBufferException {
-        RetentionEvent r = RetentionEvent.newBuilder()
-                .setPolicyYaml("kind: older_than\nage_days: 540")
-                .setPreRetentionChainRoot(ByteString.copyFrom(new byte[32]))
-                .setPostRetentionChainRoot(ByteString.copyFrom(new byte[32]))
-                .setArchiveProofHash(ByteString.copyFrom(new byte[32]))
-                .setArchiveUri("s3://archive/year=2024/")
-                .setArchivedEventCount(1_000_000L)
-                .setDeleteFromPrimary(false)
-                .setAppliedHlc(99999L)
-                .build();
+        RetentionEvent r =
+                RetentionEvent.newBuilder()
+                        .setPolicyYaml("kind: older_than\nage_days: 540")
+                        .setPreRetentionChainRoot(ByteString.copyFrom(new byte[32]))
+                        .setPostRetentionChainRoot(ByteString.copyFrom(new byte[32]))
+                        .setArchiveProofHash(ByteString.copyFrom(new byte[32]))
+                        .setArchiveUri("s3://archive/year=2024/")
+                        .setArchivedEventCount(1_000_000L)
+                        .setDeleteFromPrimary(false)
+                        .setAppliedHlc(99999L)
+                        .build();
         RetentionEvent decoded = RetentionEvent.parseFrom(r.toByteArray());
         assertEquals(r, decoded);
         assertEquals(1_000_000L, decoded.getArchivedEventCount());
@@ -98,7 +105,7 @@ class AiEventProtoRoundtripTest {
 
     @Test
     void enum_values_have_stable_ordinals() {
-        // .owp/.ctp persisted — enum values MUST NOT renumber
+        // .ctp/.ctp persisted — enum values MUST NOT renumber
         assertEquals(0, OversightAction.OVERSIGHT_ACTION_UNSPECIFIED.getNumber());
         assertEquals(1, OversightAction.APPROVE.getNumber());
         assertEquals(2, OversightAction.OVERRIDE.getNumber());

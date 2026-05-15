@@ -16,9 +16,9 @@
 package io.carvetrace.protocol.codec;
 
 import io.carvetrace.protocol.chain.HashComputer;
+import io.carvetrace.protocol.event.CarveEvent;
 import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.MultiPartyMode;
-import io.carvetrace.protocol.event.CarveEvent;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ import java.util.Objects;
 
 /**
  * Wire format for persisting a multi-party {@link CarveEvent} (D49.4). Single-party events (those
- * with {@link MultiPartyMode#NONE}) keep the v3.0.7 {@link OndeEventCodec} encoding — D43.5
+ * with {@link MultiPartyMode#NONE}) keep the v3.0.7 {@link CarveEventCodec} encoding — D43.5
  * byte-identity preserved. The multi-party encoding adds the multi-party preimage block (per {@link
  * HashComputer#preimageMultiParty}) and replaces the single signature with a count-prefixed list of
  * signatures.
@@ -49,7 +49,7 @@ import java.util.Objects;
  * {@code 32 + 8 + 32 + 32 = 104} inside the preimage. Callers that need to decode an event whose
  * multi-party-ness is unknown a-priori should peek at byte 104 of the encoded payload — if it is
  * {@code 0x00} OR if the encoded payload doesn't carry an indicator at all (i.e. it was produced by
- * the legacy {@link OndeEventCodec}), use {@link OndeEventCodec#decode(byte[])}; otherwise use
+ * the legacy {@link CarveEventCodec}), use {@link CarveEventCodec#decode(byte[])}; otherwise use
  * {@link #decode(byte[])}.
  */
 public final class MultiPartyEventCodec {
@@ -60,14 +60,14 @@ public final class MultiPartyEventCodec {
 
     /**
      * Serialise a multi-party event to its self-contained byte representation. Throws if the
-     * event's mode is {@link MultiPartyMode#NONE} — use {@link OndeEventCodec#encode(CarveEvent)}
+     * event's mode is {@link MultiPartyMode#NONE} — use {@link CarveEventCodec#encode(CarveEvent)}
      * for single-party events to preserve D43.5 byte-identity.
      */
     public static byte[] encode(CarveEvent event) {
         Objects.requireNonNull(event, "event");
         if (event.multiPartyMode() == MultiPartyMode.NONE) {
             throw new IllegalArgumentException(
-                    "MultiPartyEventCodec only encodes multi-party events; use OndeEventCodec for"
+                    "MultiPartyEventCodec only encodes multi-party events; use CarveEventCodec for"
                             + " single-party");
         }
         byte[] preimage =
@@ -116,7 +116,7 @@ public final class MultiPartyEventCodec {
         if (mode == MultiPartyMode.NONE) {
             throw new IllegalArgumentException(
                     "MultiPartyEventCodec.decode called on event with multi_party_indicator=0x00;"
-                            + " use OndeEventCodec.decode instead");
+                            + " use CarveEventCodec.decode instead");
         }
         int additionalCount = buf.getInt();
         if (additionalCount < 1 || additionalCount > CarveEvent.MAX_ADDITIONAL_SIGNERS) {

@@ -34,7 +34,8 @@ import java.util.Set;
  * <p>This class enforces invariants I2 (no chain break after ack) and I5 (no undetected tampering)
  * by construction: {@link #parentHash()} links events into a chain, and {@link #hash()} is the
  * SHA-256 of the canonical preimage over all other fields including {@link
- * #producerKeyFingerprint()}. Verification lives in {@code io.carvetrace.protocol.chain.ChainVerifier}.
+ * #producerKeyFingerprint()}. Verification lives in {@code
+ * io.carvetrace.protocol.chain.ChainVerifier}.
  *
  * <h2>Multi-party signing (D49)</h2>
  *
@@ -67,8 +68,8 @@ import java.util.Set;
  * @param hlc hybrid logical clock timestamp (see prompt 01.04)
  * @param schemaHash 32-byte SHA-256 of the schema descriptor
  * @param producerKeyFingerprint 32-byte SHA-256 of the producer's DER {@code SubjectPublicKeyInfo}
- *     (see {@link io.carvetrace.protocol.crypto.KeyFingerprint#fingerprint}) — binds the event's identity
- *     to the producer that emitted it
+ *     (see {@link io.carvetrace.protocol.crypto.KeyFingerprint#fingerprint}) — binds the event's
+ *     identity to the producer that emitted it
  * @param payload event body bytes
  * @param producerSignature ECDSA signature over the canonical preimage (see prompt 01.05). For
  *     multi-party events this is the PRIMARY signer's signature (i.e. {@code signatures.get(0)} in

@@ -43,7 +43,7 @@ measurement iterations, `-f` forks, `-tu` time unit). See
 `MerkleBenchmark` deliberately re-implements the Merkle math instead of
 depending on `onde-verify`. `onde-protocol` is the lowest module in the
 stack and must stay free of cross-module deps; the bench mirrors
-`OWP_SPECIFICATION §5.2` (duplicate-last for odd-width levels) so its
+`CTP_SPECIFICATION §5.2` (duplicate-last for odd-width levels) so its
 numbers are representative.
 
 ## Hardware / JVM expectations

@@ -119,9 +119,9 @@ public final class IndexEntryCodec {
 
     /**
      * Decode payload bytes back into the {@link IndexEntry} protobuf, or empty if the bytes do not
-     * parse cleanly. Caller is responsible for verifying the parent CarveEvent's {@code schema_hash}
-     * equals {@link LifecycleSchemaHashes#INDEX_ENTRY} before invoking — this codec does not
-     * perform that check.
+     * parse cleanly. Caller is responsible for verifying the parent CarveEvent's {@code
+     * schema_hash} equals {@link LifecycleSchemaHashes#INDEX_ENTRY} before invoking — this codec
+     * does not perform that check.
      */
     public static Optional<IndexEntry> tryDecode(byte[] payload) {
         Objects.requireNonNull(payload, "payload");

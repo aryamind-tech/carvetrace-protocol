@@ -96,8 +96,8 @@ class ContentRefCodecTest {
     @Test
     void ondeContentHashStreamMatchesByteArray() throws Exception {
         byte[] data = "the quick brown fox jumps over the lazy dog".getBytes();
-        byte[] viaArray = OndeContent.hash(data);
-        byte[] viaStream = OndeContent.hash(new java.io.ByteArrayInputStream(data));
+        byte[] viaArray = CarveContent.hash(data);
+        byte[] viaStream = CarveContent.hash(new java.io.ByteArrayInputStream(data));
         assertThat(viaStream).isEqualTo(viaArray);
     }
 }

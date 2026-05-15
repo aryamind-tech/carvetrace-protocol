@@ -129,7 +129,7 @@ message SegmentRotation {
 // PASS/FAIL outcome.
 //
 // .ctp persisted — DO NOT add or remove enum values without an OWP major
-// version bump (per OWP §6.4 unknown-enum-value handling).
+// version bump (per CTP §6.4 unknown-enum-value handling).
 enum RotationTrigger {
     ROTATION_TRIGGER_UNSPECIFIED = 0;  // protobuf3 requires a 0 default
     TIME_BASED                   = 1;  // segmentRotationUtcHour reached
@@ -171,12 +171,12 @@ message IndexEntry {
 }
 
 // Aggregation partial-input event (D44.5, prompt 09.08). Emitted by an
-// @OndeAggregationProducer-annotated method on every input event received,
+// @CarveAggregationProducer-annotated method on every input event received,
 // so that aggregator restart can deterministically reconstruct in-progress
 // joins from the producer's own log alone (no external state store needed).
 //
 // aggregation_id is a stable identifier for the join group (typically
-// derived from the @OndeAggregationProducer.correlationKey value, e.g.
+// derived from the @CarveAggregationProducer.correlationKey value, e.g.
 // the orderId for a per-order join). received_hash is the chain hash of
 // the input event that just arrived. waiting_for is the set of input-log
 // names (or per-input correlation tokens) the join still needs before the
@@ -278,7 +278,7 @@ message NodeTrustRevoked {
     reserved 100 to 127;
 }
 
-// Producer-registered event (D47 / 09.11). Emitted by OndeRuntime once the
+// Producer-registered event (D47 / 09.11). Emitted by CarveRuntime once the
 // first @CarveProducer call lands for a given producerId — provides an
 // audit anchor "when this producer started writing". hlc is the HLC at
 // registration; producer_key_fingerprint is a 32-byte SHA-256 of the
@@ -312,11 +312,11 @@ message ProducerRegistered {
 // failed_at_hlc is the HLC observed at the failure moment.
 //
 // The dispatcher itself is responsible for emitting this event; v0.1.0
-// emission is via OndeAnnotationRegistrar's withErrorReporter wiring, which
-// records to OndeMetrics by default. Wiring this event onto the lifecycle
+// emission is via CarveAnnotationRegistrar's withErrorReporter wiring, which
+// records to CarveMetrics by default. Wiring this event onto the lifecycle
 // chain is application-controlled in v0.1.0 — applications hand a callback
 // that builds + signs the ConsumerError event and persists it via the
-// usual OndeRuntime.invokeProducer entry point.
+// usual CarveRuntime.invokeProducer entry point.
 //
 // Added in onde-protocol 0.2.0 per D47.2 / prompt 09.11.
 //

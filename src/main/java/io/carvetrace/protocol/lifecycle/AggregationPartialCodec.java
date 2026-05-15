@@ -62,7 +62,8 @@ public final class AggregationPartialCodec {
     public static final int MAX_WAITING_FOR_ENTRY_BYTES = 256;
 
     /**
-     * Maximum size of {@code partial_state} in bytes. 1 MiB matches {@code CarveEvent} payload caps.
+     * Maximum size of {@code partial_state} in bytes. 1 MiB matches {@code CarveEvent} payload
+     * caps.
      */
     public static final int MAX_PARTIAL_STATE_BYTES = 1024 * 1024;
 

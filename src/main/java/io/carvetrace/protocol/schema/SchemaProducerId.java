@@ -29,8 +29,8 @@ import java.util.Objects;
  * simply data events whose payload bytes decode (with the {@code "OSP1"} magic guard) as one of the
  * {@code io.carvetrace.protocol.schema.proto.SchemaEvent} records.
  *
- * <p>Mirrors {@link io.carvetrace.protocol.lifecycle.LifecycleProducerId} — the same naming-prefix trick
- * that lets a reserved chain reuse every existing chain primitive without bespoke storage.
+ * <p>Mirrors {@link io.carvetrace.protocol.lifecycle.LifecycleProducerId} — the same naming-prefix
+ * trick that lets a reserved chain reuse every existing chain primitive without bespoke storage.
  */
 public final class SchemaProducerId {
 

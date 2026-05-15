@@ -26,13 +26,13 @@ import java.util.Objects;
  *
  * <p>Tag immutability is by construction: the underlying {@link TagEvent} is on a hash-chained Onde
  * chain, and updating a "tag" is forbidden — operators publish a new tag with a new name to record
- * a correction. {@link OndeTag#equals(Object)} compares by full content; tag identity in day-to-day
- * use is the (producerId, name) pair, not the EventHash of the tag event itself.
+ * a correction. {@link CarveTag#equals(Object)} compares by full content; tag identity in
+ * day-to-day use is the (producerId, name) pair, not the EventHash of the tag event itself.
  */
-public record OndeTag(
+public record CarveTag(
         String name, String targetChain, EventHash targetHash, String note, byte[] signedBy) {
 
-    public OndeTag {
+    public CarveTag {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(targetChain, "targetChain");
         Objects.requireNonNull(targetHash, "targetHash");
@@ -49,10 +49,10 @@ public record OndeTag(
         signedBy = signedBy.clone();
     }
 
-    /** Reconstruct an {@code OndeTag} from a decoded {@link TagEvent}. */
-    public static OndeTag from(TagEvent event) {
+    /** Reconstruct an {@code CarveTag} from a decoded {@link TagEvent}. */
+    public static CarveTag from(TagEvent event) {
         Objects.requireNonNull(event, "event");
-        return new OndeTag(
+        return new CarveTag(
                 event.getName(),
                 event.getTargetChain(),
                 new EventHash(event.getTargetHash().toByteArray()),
@@ -60,7 +60,9 @@ public record OndeTag(
                 event.getSignedBy().toByteArray());
     }
 
-    /** Defensive-copy accessor — same convention as {@link io.carvetrace.protocol.event.CarveEvent}. */
+    /**
+     * Defensive-copy accessor — same convention as {@link io.carvetrace.protocol.event.CarveEvent}.
+     */
     @Override
     public byte[] signedBy() {
         return signedBy.clone();
@@ -69,7 +71,7 @@ public record OndeTag(
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof OndeTag other)) return false;
+        if (!(o instanceof CarveTag other)) return false;
         return name.equals(other.name)
                 && targetChain.equals(other.targetChain)
                 && targetHash.equals(other.targetHash)
@@ -89,7 +91,7 @@ public record OndeTag(
 
     @Override
     public String toString() {
-        return "OndeTag["
+        return "CarveTag["
                 + name
                 + " → "
                 + targetChain

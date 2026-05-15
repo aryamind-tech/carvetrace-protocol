@@ -15,8 +15,8 @@
  */
 package io.carvetrace.protocol.producer;
 
-import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.CarveEvent;
+import io.carvetrace.protocol.event.EventHash;
 
 /**
  * Outcome of {@link ProducerContext#writeEvent(byte[], byte[])} when an idempotency token is
@@ -50,9 +50,9 @@ public sealed interface WriteResult permits WriteResult.Written, WriteResult.Ded
 
     /**
      * The token had already been used; the call did not append anything. {@link #eventHash()} is
-     * the hash recorded against the original write of this token. The full {@link CarveEvent} is not
-     * returned because it is not held in memory by the dedup index — callers needing the payload
-     * should look up the event by hash via the read path.
+     * the hash recorded against the original write of this token. The full {@link CarveEvent} is
+     * not returned because it is not held in memory by the dedup index — callers needing the
+     * payload should look up the event by hash via the read path.
      */
     record Deduplicated(EventHash existingHash) implements WriteResult {
         @Override

@@ -20,8 +20,8 @@ import java.util.Objects;
 /**
  * Naming convention for the reserved per-producer lifecycle chain (T14 §23.1, prompt 03.04). Every
  * producer with id {@code X} has a sibling lifecycle chain at {@code lifecycle/X} — stored as a
- * normal hash-chained chain through {@link io.carvetrace.protocol.producer.ProducerContext}, just with a
- * different producerId. Consumers and the framework subscribe to it automatically.
+ * normal hash-chained chain through {@link io.carvetrace.protocol.producer.ProducerContext}, just
+ * with a different producerId. Consumers and the framework subscribe to it automatically.
  *
  * <p>The lifecycle chain is itself a chain — same {@code OndeSegment} append, same {@code CasStore}
  * CAS, same {@code HashComputer} preimage, same {@code ChainVerifier} walk. Lifecycle events are

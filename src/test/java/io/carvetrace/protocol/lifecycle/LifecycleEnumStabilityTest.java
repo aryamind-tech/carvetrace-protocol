@@ -10,8 +10,8 @@ import io.carvetrace.protocol.lifecycle.proto.RotationTrigger;
 import org.junit.jupiter.api.Test;
 
 /**
- * .owp/.ctp persisted enum stability — RotationTrigger values are baked into existing files.
- * Any renumbering breaks every previously-produced file.
+ * .ctp/.ctp persisted enum stability — RotationTrigger values are baked into existing files. Any
+ * renumbering breaks every previously-produced file.
  */
 class LifecycleEnumStabilityTest {
 

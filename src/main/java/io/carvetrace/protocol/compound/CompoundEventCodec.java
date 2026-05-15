@@ -29,9 +29,9 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Encode/decode the {@link CompoundPayload} bytes carried inside an CarveEvent's payload field (T22,
- * prompt 03.05). Owns the magic-prefix detection that lets a consumer recognise a compound without
- * parsing protobuf, and the merkle-root computation that integrity-protects the sub-events.
+ * Encode/decode the {@link CompoundPayload} bytes carried inside an CarveEvent's payload field
+ * (T22, prompt 03.05). Owns the magic-prefix detection that lets a consumer recognise a compound
+ * without parsing protobuf, and the merkle-root computation that integrity-protects the sub-events.
  *
  * <h2>Wire layout of the payload bytes</h2>
  *

@@ -109,7 +109,7 @@ message Anomaly {
   // root is in CanonicalReport.chain_root, without needing the rest of
   // the chain.
   bytes event_hash = 7;
-  bytes merkle_path = 8;        // concat of sibling steps per OWP §5.2 wire format
+  bytes merkle_path = 8;        // concat of sibling steps per CTP §5.2 wire format
   uint64 leaf_index = 9;
 }
 

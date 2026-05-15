@@ -17,10 +17,10 @@
 /**
  * By-reference payload mode for Onde events (PM.01, spec v2.4).
  *
- * <p>The default Onde payload mode is INLINE: each {@link io.carvetrace.protocol.event.CarveEvent} carries
- * its application bytes inside its {@code payload} field, and the chain hash binds those bytes
- * directly. Inline is the right default for small structured events (trade records, claim events,
- * access logs at the metadata level).
+ * <p>The default Onde payload mode is INLINE: each {@link io.carvetrace.protocol.event.CarveEvent}
+ * carries its application bytes inside its {@code payload} field, and the chain hash binds those
+ * bytes directly. Inline is the right default for small structured events (trade records, claim
+ * events, access logs at the metadata level).
  *
  * <p>Some workloads need a different mode. Large content events ("a 100MB file was transferred"),
  * customer-storage-of-record (the customer already has S3, a DB, a document store), and privacy
@@ -34,12 +34,12 @@
  * without invalidating the producer's signature.
  *
  * <p>The chain hash binding is identical to inline events: {@link
- * io.carvetrace.protocol.chain.HashComputer} hashes the same preimage layout, only the meaning of the
- * payload bytes differs (raw application bytes vs canonical {@code ContentRef} encoding).
+ * io.carvetrace.protocol.chain.HashComputer} hashes the same preimage layout, only the meaning of
+ * the payload bytes differs (raw application bytes vs canonical {@code ContentRef} encoding).
  *
  * <p>Producers attach a ref via the SDK's {@code WriteRequestBuilder.contentRef(...)} convenience.
- * Verifiers detect by-reference events via {@link OndeContent#payloadMode}, decode them via {@link
- * OndeContent#contentRef}, and (for full content verification) resolve the URI through a {@code
+ * Verifiers detect by-reference events via {@link CarveContent#payloadMode}, decode them via {@link
+ * CarveContent#contentRef}, and (for full content verification) resolve the URI through a {@code
  * ContentResolver} (defined in {@code onde-verify}). Witness preserves both modes unchanged —
  * content fetching is a verifier-side concern, not a witness-side concern.
  *
@@ -47,6 +47,6 @@
  * @see io.carvetrace.protocol.content.ContentRef
  * @see io.carvetrace.protocol.content.ContentRefSchema
  * @see io.carvetrace.protocol.content.ContentRefCodec
- * @see io.carvetrace.protocol.content.OndeContent
+ * @see io.carvetrace.protocol.content.CarveContent
  */
 package io.carvetrace.protocol.content;

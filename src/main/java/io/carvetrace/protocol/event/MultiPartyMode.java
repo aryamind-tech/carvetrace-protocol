@@ -16,10 +16,10 @@
 package io.carvetrace.protocol.event;
 
 /**
- * Multi-party signing mode of an {@link CarveEvent} (D49.1, D49.2). The on-wire encoding is a single
- * byte (the {@code multi_party_indicator}) inserted into the canonical preimage immediately after
- * {@code producer_key_fingerprint} when the mode is anything other than {@link #NONE}. When the
- * mode is {@link #NONE}, NO indicator byte is present and the preimage is byte-identical to the
+ * Multi-party signing mode of an {@link CarveEvent} (D49.1, D49.2). The on-wire encoding is a
+ * single byte (the {@code multi_party_indicator}) inserted into the canonical preimage immediately
+ * after {@code producer_key_fingerprint} when the mode is anything other than {@link #NONE}. When
+ * the mode is {@link #NONE}, NO indicator byte is present and the preimage is byte-identical to the
  * v3.0.7 §3.3 layout — D43.5 byte-identity commitment preserved.
  *
  * <p>See {@code SPEC_DECISIONS.md} D49.3 for the full preimage extension and D49.5 for the

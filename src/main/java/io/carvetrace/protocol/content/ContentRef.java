@@ -26,8 +26,8 @@ import java.util.Objects;
  * ContentRef} to an event when the payload is large, lives in customer storage, or must not flow
  * through Onde for sovereignty reasons.
  *
- * <p>This is the Java view of {@code io.carvetrace.protocol.content.proto.ContentRef}. The proto stays
- * the wire format; this record is the convenient builder/inspection type used in producer and
+ * <p>This is the Java view of {@code io.carvetrace.protocol.content.proto.ContentRef}. The proto
+ * stays the wire format; this record is the convenient builder/inspection type used in producer and
  * verifier code paths.
  */
 public record ContentRef(String uri, byte[] contentHash, long contentSize, String contentType) {

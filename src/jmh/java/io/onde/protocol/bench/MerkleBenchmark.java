@@ -41,7 +41,7 @@ import org.openjdk.jmh.annotations.Warmup;
  * <p>Tree construction is parameterised over 1k / 10k / 100k leaves to characterise scaling.
  * Construction is O(N) in leaves; proof generation and verification are O(log2 N).
  *
- * <p>The hashing rule mirrors {@code OWP_SPECIFICATION §5.2} duplicate-last for odd-width levels —
+ * <p>The hashing rule mirrors {@code CTP_SPECIFICATION §5.2} duplicate-last for odd-width levels —
  * intentionally self-contained here so {@code onde-protocol} stays free of a dependency on
  * {@code onde-verify}'s {@code MerkleTree} for the bench module.
  *
@@ -103,7 +103,7 @@ public class MerkleBenchmark {
                 precomputedLeaf, precomputedLeafIndex, leafCount, precomputedProof, precomputedRoot);
     }
 
-    // ----- helpers (self-contained Merkle math, mirrors OWP_SPECIFICATION §5.2) -----
+    // ----- helpers (self-contained Merkle math, mirrors CTP_SPECIFICATION §5.2) -----
 
     private static List<List<byte[]>> buildAllLevels(List<byte[]> leafHashes) {
         MessageDigest digest = newSha256();

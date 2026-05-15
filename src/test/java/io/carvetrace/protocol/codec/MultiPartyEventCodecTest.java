@@ -20,9 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.carvetrace.protocol.chain.HashComputer;
+import io.carvetrace.protocol.event.CarveEvent;
 import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.MultiPartyMode;
-import io.carvetrace.protocol.event.CarveEvent;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ class MultiPartyEventCodecTest {
         return b;
     }
 
-    /** D43.5 byte-identity: a single-party event encoded via OndeEventCodec is byte-identical. */
+    /** D43.5 byte-identity: a single-party event encoded via CarveEventCodec is byte-identical. */
     @Test
     void singlePartyByteIdentityViaLegacyCodec() {
         byte[] schema = filled(32, 0x22);
@@ -46,8 +46,8 @@ class MultiPartyEventCodecTest {
                 HashComputer.computeHash(EventHash.GENESIS, 1L, schema, pkfp, payload, List.of());
         CarveEvent ev =
                 new CarveEvent(hash, EventHash.GENESIS, 1L, schema, pkfp, payload, sig, List.of());
-        byte[] legacy = OndeEventCodec.encode(ev);
-        CarveEvent decoded = OndeEventCodec.decode(legacy);
+        byte[] legacy = CarveEventCodec.encode(ev);
+        CarveEvent decoded = CarveEventCodec.decode(legacy);
         assertEquals(ev, decoded);
         assertEquals(MultiPartyMode.NONE, decoded.multiPartyMode());
         assertEquals(1, decoded.signatures().size());

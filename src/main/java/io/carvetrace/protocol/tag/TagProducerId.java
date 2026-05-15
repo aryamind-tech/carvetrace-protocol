@@ -29,8 +29,8 @@ import java.util.Objects;
  * io.carvetrace.protocol.tag.proto.TagEvent} records.
  *
  * <p>Mirrors {@link io.carvetrace.protocol.lifecycle.LifecycleProducerId} and {@link
- * io.carvetrace.protocol.schema.SchemaProducerId} — the same naming-prefix trick that lets a reserved
- * chain reuse every existing chain primitive without bespoke storage.
+ * io.carvetrace.protocol.schema.SchemaProducerId} — the same naming-prefix trick that lets a
+ * reserved chain reuse every existing chain primitive without bespoke storage.
  */
 public final class TagProducerId {
 

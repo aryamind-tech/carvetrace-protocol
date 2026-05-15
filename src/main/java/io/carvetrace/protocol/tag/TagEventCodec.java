@@ -44,8 +44,8 @@ import java.util.Optional;
  * <p>The TagEvent's {@code signed_by} field carries the tagger's 32-byte producer-key fingerprint —
  * the same fingerprint that the parent CarveEvent already binds via its hash preimage and ECDSA
  * signature (T28 §19.2). The TagEvent field is a fast-inspection convenience; the authoritative
- * signature is still on the parent CarveEvent. A consumer that wants tamper-proof attribution should
- * verify the parent CarveEvent's signature, not just trust the {@code signed_by} field.
+ * signature is still on the parent CarveEvent. A consumer that wants tamper-proof attribution
+ * should verify the parent CarveEvent's signature, not just trust the {@code signed_by} field.
  */
 public final class TagEventCodec {
 

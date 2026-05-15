@@ -28,14 +28,14 @@ import java.util.Objects;
  * #hash(InputStream)}, then hands the resulting digest to the SDK builder.
  *
  * <p>The SDK does NOT fetch and hash content automatically. Customer storage is authoritative —
- * only the application knows how to read its own content stores. {@link OndeContent} is the
+ * only the application knows how to read its own content stores. {@link CarveContent} is the
  * convenience for the common case where the bytes are streamable in-process.
  */
-public final class OndeContent {
+public final class CarveContent {
 
     private static final int BUFFER_SIZE = 64 * 1024;
 
-    private OndeContent() {}
+    private CarveContent() {}
 
     /**
      * Stream-hash {@code in} with SHA-256 and return the 32-byte digest. The stream is not closed —

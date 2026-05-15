@@ -5,6 +5,7 @@
 package io.carvetrace.protocol.producer;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 
 class FsyncModeTest {

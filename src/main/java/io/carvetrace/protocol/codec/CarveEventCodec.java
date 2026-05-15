@@ -16,8 +16,8 @@
 package io.carvetrace.protocol.codec;
 
 import io.carvetrace.protocol.chain.HashComputer;
-import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.CarveEvent;
+import io.carvetrace.protocol.event.EventHash;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -26,9 +26,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Wire format for persisting an {@link CarveEvent} into an {@link io.onde.store.segment.OndeSegment}
- * record. The format is the canonical hash preimage produced by {@link HashComputer#preimage}, plus
- * a length-prefixed signature, plus the 32-byte event hash:
+ * Wire format for persisting an {@link CarveEvent} into an {@link
+ * io.onde.store.segment.OndeSegment} record. The format is the canonical hash preimage produced by
+ * {@link HashComputer#preimage}, plus a length-prefixed signature, plus the 32-byte event hash:
  *
  * <pre>
  *   preimage_bytes        (variable — see HashComputer)
@@ -44,11 +44,11 @@ import java.util.Objects;
  *
  * <p>Big-endian throughout, matching {@link HashComputer}. Pure stdlib.
  */
-public final class OndeEventCodec {
+public final class CarveEventCodec {
 
     private static final int INT_BYTES = 4;
 
-    private OndeEventCodec() {}
+    private CarveEventCodec() {}
 
     /** Serialise an event to its self-contained byte representation. */
     public static byte[] encode(CarveEvent event) {

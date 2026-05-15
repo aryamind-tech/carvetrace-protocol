@@ -56,8 +56,8 @@ import java.util.Objects;
  *
  * <p><strong>Producer identity:</strong> {@code producer_key_fingerprint} is the SHA-256 of the
  * producer's X.509 DER {@code SubjectPublicKeyInfo} (see {@link
- * io.carvetrace.protocol.crypto.KeyFingerprint#fingerprint}). Including it in the preimage binds every
- * event hash to a specific producer identity, satisfying T1 §3 and T28 §19.2. Authenticity is
+ * io.carvetrace.protocol.crypto.KeyFingerprint#fingerprint}). Including it in the preimage binds
+ * every event hash to a specific producer identity, satisfying T1 §3 and T28 §19.2. Authenticity is
  * additionally provided out-of-band by the producer's ECDSA signature over the same preimage bytes
  * (see {@link io.carvetrace.protocol.crypto.EventSigner}).
  *

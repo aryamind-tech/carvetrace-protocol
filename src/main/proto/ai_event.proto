@@ -151,7 +151,7 @@ message HumanOversightEvent {
 }
 
 // .ctp persisted — DO NOT add or remove enum values without an OWP major
-// version bump (per OWP §6.4 unknown-enum-value handling).
+// version bump (per CTP §6.4 unknown-enum-value handling).
 enum OversightAction {
     OVERSIGHT_ACTION_UNSPECIFIED = 0;  // protobuf3 requires a 0 default
     APPROVE                      = 1;
@@ -206,7 +206,7 @@ message AiSessionEnded {
 }
 
 // .ctp persisted — DO NOT add or remove enum values without an OWP major
-// version bump (per OWP §6.4).
+// version bump (per CTP §6.4).
 enum EndReason {
     END_REASON_UNSPECIFIED = 0;
     NORMAL                 = 1;  // session.close() called
