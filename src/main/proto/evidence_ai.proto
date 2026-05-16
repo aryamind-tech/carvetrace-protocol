@@ -1,0 +1,103 @@
+// CarveTrace — Evidence-grade AI events (CARVETRACE.EVIDENCE.UPGRADE Slice A).
+//
+// These two messages are the work-order-frozen AI evidence schemas. They
+// live ALONGSIDE the existing Article 12 / Article 32 schemas in
+// ai_event.proto (HumanOversightEvent, AiInferenceEvent, etc.) — those
+// remain canonical for EU AI Act compliance flows; these are the leaner,
+// evidence-first schemas that the .ctp envelope's chain payload directly
+// references when an operator wants minimal AI provenance metadata.
+//
+// Both messages are payloads — they live inside CarveEvent.payload bytes
+// and therefore do NOT touch the canonical preimage of the chain hash
+// (CTP §3.3). Cross-impl byte-identity is preserved by construction.
+//
+// Field numbers are frozen. Reserved range 100..127 on every message;
+// additions go in 8..99.
+
+syntax = "proto3";
+package com.carvetrace.proto.evidence_ai;
+
+option java_package         = "com.carvetrace.protocol.evidence_ai.proto";
+option java_multiple_files  = true;
+option java_outer_classname = "EvidenceAiProto";
+
+// =====================================================================
+// ModelRegistrationEvent — register a model identity + hash
+// =====================================================================
+//
+// Emitted ONCE per model identity, typically at producer boot or model
+// rollout. Subsequent InferenceEvents reference this by model_id_ref.
+// The registration is itself an event on the chain; downstream verifiers
+// surface the registration metadata in their verdict's `ai_evidence`
+// section.
+message ModelRegistrationEvent {
+  // Stable model identifier. Free-form string; no namespacing rules at
+  // protocol level — operator convention.
+  string model_id = 1;
+
+  // SHA-256 of the canonical serialised model weights. For frameworks
+  // with a stable on-disk format (e.g. SafeTensors), the producer hashes
+  // the file bytes; for less stable formats (HuggingFace Transformers
+  // with framework-managed sharding), the producer applies its own
+  // canonicalisation and documents it operator-side.
+  bytes model_hash = 2;
+
+  // Framework identifier. Free-form; common values are "pytorch",
+  // "tensorflow", "onnx", "huggingface". Verifier surfaces verbatim
+  // in the AI evidence summary.
+  string framework = 3;
+
+  // Model version string. Free-form; operator convention.
+  string version = 4;
+
+  // SHA-256 of the canonical serialised training dataset. Empty bytes
+  // when training data is not hashable (third-party API model). Verifier
+  // surfaces hex-encoded.
+  bytes training_dataset_hash = 5;
+
+  // HLC at registration.
+  uint64 registered_at_hlc = 6;
+
+  // Identifier of the entity that registered this model. Conventional
+  // value is the SHA-256 fingerprint of the producer signer's SPKI DER
+  // (same convention as Signature.signer_id), expressed as lowercase hex.
+  string registered_by = 7;
+
+  reserved 100 to 127;
+}
+
+// =====================================================================
+// InferenceEvent — record one model inference
+// =====================================================================
+//
+// Emitted at every inference. The model_id_ref MUST match a prior
+// ModelRegistrationEvent.model_id on the same chain (or a transitively
+// reachable chain via intended_after, when that's wired). Verifier does
+// not enforce this match — operator-side application logic does — but
+// surfaces the count of inference events per registered model in the AI
+// evidence summary.
+message InferenceEvent {
+  // Reference to ModelRegistrationEvent.model_id.
+  string model_id_ref = 1;
+
+  // SHA-256 of the canonical serialised input. "Canonical" is operator-
+  // defined — e.g. JSON with sorted keys, or the raw bytes of a PDF.
+  bytes input_hash = 2;
+
+  // SHA-256 of the canonical serialised output.
+  bytes output_hash = 3;
+
+  // HLC at inference time.
+  uint64 inference_timestamp_hlc = 4;
+
+  // Optional context metadata. Examples: request_id, user_pseudonym,
+  // pipeline_step. Verifier does not interpret; surfaces as-is in the
+  // verdict when --verbose.
+  //
+  // @PII: values in this map MAY contain personal data. The reference
+  // SDK applies a Pseudonymizer at produce-time to flagged keys. See
+  // com.carvetrace.sdk.pii in carvetrace-sdk-java.
+  map<string, string> context = 5;
+
+  reserved 100 to 127;
+}
