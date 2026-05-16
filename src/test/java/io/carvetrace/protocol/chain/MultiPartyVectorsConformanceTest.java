@@ -35,11 +35,11 @@ import org.junit.jupiter.api.Test;
 /**
  * Conformance harness: assert that {@link HashComputer#preimageMultiParty} and {@link
  * HashComputer#computeHashMultiParty} produce byte-identical output to the Python reference for
- * every vector in {@code onde-verify-python/tests/fixtures/multi-party-vectors.json}. This is the
+ * every vector in {@code carvetrace-verify-python/tests/fixtures/multi-party-vectors.json}. This is the
  * Java-Python conformance check for the D49 multi-party preimage extension (09.13 Phase 8).
  *
  * <p>The fixture file is consumed via a sibling-checkout path lookup; if the fixture file is not
- * present the test is skipped (e.g. when onde-protocol is built standalone without the python
+ * present the test is skipped (e.g. when carvetrace-protocol is built standalone without the python
  * sibling repo on disk). CI environments that run the cross-impl harness MUST have both repos
  * checked out side-by-side.
  */
@@ -48,7 +48,7 @@ class MultiPartyVectorsConformanceTest {
     private static final Path FIXTURE =
             Path.of(System.getProperty("user.dir"))
                     .getParent()
-                    .resolve("onde-verify-python/tests/fixtures/multi-party-vectors.json");
+                    .resolve("carvetrace-verify-python/tests/fixtures/multi-party-vectors.json");
 
     @Test
     void allVectorsConform() throws IOException {
@@ -60,7 +60,7 @@ class MultiPartyVectorsConformanceTest {
         }
         String json = Files.readString(FIXTURE, StandardCharsets.UTF_8);
         // Tiny hand-rolled JSON parsing — we only need to extract a flat list of vector
-        // objects and read their fields. Avoids pulling Jackson into onde-protocol.
+        // objects and read their fields. Avoids pulling Jackson into carvetrace-protocol.
         List<Vector> vectors = parseVectors(json);
         assertEquals(3, vectors.size(), "expected 3 multi-party vectors (C, D, E)");
         for (Vector v : vectors) {
@@ -116,7 +116,7 @@ class MultiPartyVectorsConformanceTest {
 
     /**
      * Parse the multi-party-vectors.json payload into a list of {@link Vector}. This is a tiny
-     * hand-rolled parser specialised to the known schema; pulling Jackson into onde-protocol just
+     * hand-rolled parser specialised to the known schema; pulling Jackson into carvetrace-protocol just
      * for one cross-impl test would be overkill and would also drag in a non-trivial transitive
      * dependency footprint.
      */

@@ -39,7 +39,7 @@ import java.util.Optional;
  * <ul>
  *   <li>{@code anchored_chain_hash}: exactly 32 bytes (SHA-256 of the chain head at anchor time).
  *   <li>{@code rfc3161_token}: non-empty DER bytes; not parsed by this codec — verifier-side
- *       responsibility (see {@code onde-verify}'s {@code Rfc3161AnchorVerifier}).
+ *       responsibility (see {@code carvetrace-verify}'s {@code Rfc3161AnchorVerifier}).
  *   <li>{@code tsa_identity}: free-form, may be empty (cryptographic identity lives inside the
  *       token's signerInfo; this field is operator-readable diagnostics only).
  * </ul>

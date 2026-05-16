@@ -15,8 +15,9 @@
  */
 package io.carvetrace.protocol.bench;
 
+import java.security.KeyPair;
 import java.security.KeyPairGenerator;
-import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
 import java.util.Random;
@@ -34,14 +35,13 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Warmup;
 
 /**
- * JMH microbenchmark for ECDSA P-256 (secp256r1) signing.
+ * JMH microbenchmark for ECDSA P-256 (secp256r1) signature verification.
  *
- * <p>Measures the per-event signing throughput on a fixed payload size. ECDSA signing is the single
- * dominant CPU cost in the Onde producer write path — every event publication requires one
- * signature.
+ * <p>Verification is the dominant CPU cost in the Carvetrace verifier read path — every event consumed
+ * by Carvetrace Verify (CLI, library, or WASM verifier) requires one signature check. Numbers from this
+ * benchmark feed directly into the {@code docs/performance.md} "Verify throughput" table.
  *
- * <p>Run via {@code mvn -P jmh test} (see BENCHMARKS.md for full instructions). Results are written
- * to {@code target/jmh-result.json} for consumption by reporting/regression tooling.
+ * <p>Run via {@code mvn -P jmh test}. See BENCHMARKS.md.
  */
 @BenchmarkMode(Mode.Throughput)
 @OutputTimeUnit(TimeUnit.MILLISECONDS)
@@ -49,15 +49,16 @@ import org.openjdk.jmh.annotations.Warmup;
 @Fork(value = 1, jvmArgsAppend = {"-XX:+UseG1GC", "-Xms512m", "-Xmx512m"})
 @Warmup(iterations = 3, time = 2)
 @Measurement(iterations = 5, time = 5)
-public class SigningBenchmark {
+public class VerificationBenchmark {
 
-    /** Payload size in bytes. 1 KB matches the reference event size in performance docs. */
+    /** Payload size in bytes. */
     @Param({"256", "1024", "4096"})
     public int payloadSize;
 
     private byte[] payload;
-    private PrivateKey signingKey;
-    private Signature signature;
+    private byte[] precomputedSignature;
+    private PublicKey verificationKey;
+    private Signature verifier;
 
     @Setup
     public void setup() throws Exception {
@@ -66,15 +67,21 @@ public class SigningBenchmark {
 
         KeyPairGenerator gen = KeyPairGenerator.getInstance("EC");
         gen.initialize(new ECGenParameterSpec("secp256r1"));
-        signingKey = gen.generateKeyPair().getPrivate();
+        KeyPair kp = gen.generateKeyPair();
+        verificationKey = kp.getPublic();
 
-        signature = Signature.getInstance("SHA256withECDSA");
+        Signature signer = Signature.getInstance("SHA256withECDSA");
+        signer.initSign(kp.getPrivate());
+        signer.update(payload);
+        precomputedSignature = signer.sign();
+
+        verifier = Signature.getInstance("SHA256withECDSA");
     }
 
     @Benchmark
-    public byte[] signEvent() throws Exception {
-        signature.initSign(signingKey);
-        signature.update(payload);
-        return signature.sign();
+    public boolean verifyEvent() throws Exception {
+        verifier.initVerify(verificationKey);
+        verifier.update(payload);
+        return verifier.verify(precomputedSignature);
     }
 }

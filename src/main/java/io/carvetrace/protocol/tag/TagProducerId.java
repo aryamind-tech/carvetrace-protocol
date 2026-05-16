@@ -23,7 +23,7 @@ import java.util.Objects;
  * chain through {@link io.carvetrace.protocol.producer.ProducerContext}, just with a different
  * producerId.
  *
- * <p>The tags chain is itself a chain — same {@code OndeSegment} append, same {@code CasStore} CAS,
+ * <p>The tags chain is itself a chain — same {@code CarvetraceSegment} append, same {@code CasStore} CAS,
  * same {@code HashComputer} preimage, same {@code ChainVerifier} walk. Tag events are simply data
  * events whose payload bytes decode (with the {@code "OTC1"} magic guard) as one of the {@code
  * io.carvetrace.protocol.tag.proto.TagEvent} records.

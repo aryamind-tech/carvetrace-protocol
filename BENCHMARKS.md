@@ -1,10 +1,10 @@
-# Onde Protocol — Microbenchmarks (JMH)
+# Carvetrace Protocol — Microbenchmarks (JMH)
 
 Microbenchmarks live under `src/jmh/java/io/carvetrace/protocol/bench/` and are
 wired into the build through the `jmh` Maven profile. Default
 (`mvn install`, CI verify) does not compile or run them.
 
-This document is for **operators**. Numbers in `onde/docs/performance.md`
+This document is for **operators**. Numbers in `carvetrace/docs/performance.md`
 are pending a real run on reference hardware — contributors should treat
 the benchmarks as regression detectors first, absolute-number sources
 second.
@@ -41,7 +41,7 @@ measurement iterations, `-f` forks, `-tu` time unit). See
 | `MerkleBenchmark`         | tree build, proof gen, proof verify     | leafCount: 1k/10k/100k    |
 
 `MerkleBenchmark` deliberately re-implements the Merkle math instead of
-depending on `onde-verify`. `onde-protocol` is the lowest module in the
+depending on `carvetrace-verify`. `carvetrace-protocol` is the lowest module in the
 stack and must stay free of cross-module deps; the bench mirrors
 `CTP_SPECIFICATION §5.2` (duplicate-last for odd-width levels) so its
 numbers are representative.
@@ -62,7 +62,7 @@ to filter JIT noise.
 
 ## Output format
 
-JMH emits one of `text | csv | scsv | json | latex`. The Onde tooling
+JMH emits one of `text | csv | scsv | json | latex`. The Carvetrace tooling
 expects JSON via `-rf json -rff <path>`. Each benchmark entry contains:
 
 ```json
@@ -81,9 +81,9 @@ expects JSON via `-rf json -rff <path>`. Each benchmark entry contains:
 }
 ```
 
-For the cross-component reporting envelope the Onde toolchain wraps
+For the cross-component reporting envelope the Carvetrace toolchain wraps
 per-benchmark JMH output with the schema below
-([`benchmarks/schema.json`](../onde-store/benchmarks/schema.json)). The
+([`benchmarks/schema.json`](../carvetrace-store/benchmarks/schema.json)). The
 envelope is what the regression workflow compares against the baseline.
 
 ## Reporting envelope
@@ -93,7 +93,7 @@ JSON document conforming to:
 
 ```json
 {
-  "$schema": "https://onde.io/benchmarks/schema/v1",
+  "$schema": "https://carvetrace.com/benchmarks/schema/v1",
   "version": "1",
   "timestamp": "2026-05-04T10:00:00Z",
   "git_commit": "abc123...",
@@ -129,7 +129,7 @@ JSON document conforming to:
 
 `category` is one of `microbench` | `component` | `e2e`. The full schema
 (JSON Schema draft-07) is at
-[`onde-store/benchmarks/schema.json`](../onde-store/benchmarks/schema.json).
+[`carvetrace-store/benchmarks/schema.json`](../carvetrace-store/benchmarks/schema.json).
 
 ## Regression workflow
 

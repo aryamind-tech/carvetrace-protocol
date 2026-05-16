@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Onde — KeyCompromisedEvent payload (T19, prompt 04.03).
+// Carvetrace — KeyCompromisedEvent payload (T19, prompt 04.03).
 //
 // A KeyCompromisedEvent is a single chain entry in the reserved
 // compromise/<producerId> chain. It declares that a producer's private

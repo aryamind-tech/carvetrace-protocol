@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 
 /**
  * Validation for tag names (T17, prompt 04.02). Tag names are operator-facing identifiers — they
- * appear in CLIs, dashboards, audit reports, and Onde Witness proofs — so the alphabet is
+ * appear in CLIs, dashboards, audit reports, and Carvetrace Witness proofs — so the alphabet is
  * deliberately narrow:
  *
  * <ul>

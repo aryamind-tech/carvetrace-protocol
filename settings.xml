@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Maven settings used by CI to publish onde-protocol snapshot artifacts to
+  Maven settings used by CI to publish carvetrace-protocol snapshot artifacts to
   GitHub Packages. Each <server> id must match the id passed to
   -DaltDeploymentRepository=<id>::<url> (and any <repository><id> in pom.xml).
   Maven looks up credentials by id at request time, so a missing entry yields

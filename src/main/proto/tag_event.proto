@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Onde — TagEvent payload (T17, prompt 04.02).
+// Carvetrace — TagEvent payload (T17, prompt 04.02).
 //
 // A TagEvent is a single chain entry in the reserved tags/<producerId>
 // chain. It names a significant point in history — year-end-2025, audit

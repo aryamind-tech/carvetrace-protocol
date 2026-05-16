@@ -1,13 +1,13 @@
-# Onde Release Signing Key
+# Carvetrace Release Signing Key
 
-All Onde Maven Central artifacts under the `ma.aryamind.carvetrace:*` namespace are signed with the
+All Carvetrace Maven Central artifacts under the `ma.aryamind.carvetrace:*` namespace are signed with the
 following GPG key. Customers, auditors, and anyone consuming the published JARs should verify
 that the artifacts they download were actually signed by this key before trusting them in
 production.
 
 | Field        | Value                                                              |
 |--------------|--------------------------------------------------------------------|
-| Identity     | `Aryamind SARL (Onde release signing key) <releases@aryamind.ma>` |
+| Identity     | `Aryamind SARL (Carvetrace release signing key) <releases@aryamind.ma>` |
 | Key ID       | `4E31F70388F04EA8`                                                 |
 | Fingerprint  | `92A0F90DEC2F81A258D257514E31F70388F04EA8`                         |
 | Algorithm    | RSA 4096                                                           |
@@ -25,18 +25,18 @@ gpg --keyserver keyserver.ubuntu.com --recv-keys 4E31F70388F04EA8
 gpg --fingerprint 4E31F70388F04EA8
 
 # 3. Download the artifact and its detached signature from Maven Central.
-#    e.g. for ma.aryamind.carvetrace:onde-protocol:0.1.0:
-curl -O https://repo1.maven.org/maven2/ma/aryamind/onde/onde-protocol/0.1.0/onde-protocol-0.1.0.jar
-curl -O https://repo1.maven.org/maven2/ma/aryamind/onde/onde-protocol/0.1.0/onde-protocol-0.1.0.jar.asc
+#    e.g. for ma.aryamind.carvetrace:carvetrace-protocol:0.1.0:
+curl -O https://repo1.maven.org/maven2/ma/aryamind/carvetrace/carvetrace-protocol/0.1.0/carvetrace-protocol-0.1.0.jar
+curl -O https://repo1.maven.org/maven2/ma/aryamind/carvetrace/carvetrace-protocol/0.1.0/carvetrace-protocol-0.1.0.jar.asc
 
 # 4. Verify the detached signature against the JAR.
-gpg --verify onde-protocol-0.1.0.jar.asc onde-protocol-0.1.0.jar
+gpg --verify carvetrace-protocol-0.1.0.jar.asc carvetrace-protocol-0.1.0.jar
 ```
 
 A successful verification produces output containing:
 
 ```
-Good signature from "Aryamind SARL (Onde release signing key) <releases@aryamind.ma>"
+Good signature from "Aryamind SARL (Carvetrace release signing key) <releases@aryamind.ma>"
 ```
 
 If you see a different identity, a different fingerprint, or a "BAD signature" message, the
@@ -73,5 +73,5 @@ fingerprint closes that gap.
 This key expires on `2031-05-06`. Aryamind will rotate to a successor key before then,
 publishing the new key ID + fingerprint in this document and re-signing recent artifacts under
 the new key. Cached versions of this document on the public web may go stale; the canonical
-source is always the version on the `main` branch of the public `onde-protocol` GitHub
+source is always the version on the `main` branch of the public `carvetrace-protocol` GitHub
 repository.

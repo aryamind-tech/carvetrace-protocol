@@ -47,7 +47,7 @@ public record SchemaHandle(byte[] schemaHash, String name, long version) {
     }
 
     /**
-     * Defensive-copy accessor — the canonical-record style elsewhere in onde-core (see {@link
+     * Defensive-copy accessor — the canonical-record style elsewhere in carvetrace-core (see {@link
      * io.carvetrace.protocol.event.CarveEvent#schemaHash()}).
      */
     @Override

@@ -24,7 +24,7 @@ import java.util.Objects;
 /**
  * Immutable reference to externally-stored content (PM.01, spec v2.4). Producers attach a {@code
  * ContentRef} to an event when the payload is large, lives in customer storage, or must not flow
- * through Onde for sovereignty reasons.
+ * through Carvetrace for sovereignty reasons.
  *
  * <p>This is the Java view of {@code io.carvetrace.protocol.content.proto.ContentRef}. The proto
  * stays the wire format; this record is the convenient builder/inspection type used in producer and

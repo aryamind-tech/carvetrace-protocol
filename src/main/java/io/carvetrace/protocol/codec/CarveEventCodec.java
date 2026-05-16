@@ -27,7 +27,7 @@ import java.util.Objects;
 
 /**
  * Wire format for persisting an {@link CarveEvent} into an {@link
- * io.onde.store.segment.OndeSegment} record. The format is the canonical hash preimage produced by
+ * io.carvetrace.store.segment.CarvetraceSegment} record. The format is the canonical hash preimage produced by
  * {@link HashComputer#preimage}, plus a length-prefixed signature, plus the 32-byte event hash:
  *
  * <pre>
@@ -119,9 +119,9 @@ public final class CarveEventCodec {
 
     /**
      * Decode an iterator of raw segment records into an iterator of {@link CarveEvent}. The
-     * segment-aware overloads previously offered here ({@code events(OndeSegment)}, {@code
-     * events(SegmentManager)}) lived in {@code onde-core} alongside the segment classes; after the
-     * protocol/store split, segment I/O is server territory ({@code onde-store}). Call sites now
+     * segment-aware overloads previously offered here ({@code events(CarvetraceSegment)}, {@code
+     * events(SegmentManager)}) lived in {@code carvetrace-core} alongside the segment classes; after the
+     * protocol/store split, segment I/O is server territory ({@code carvetrace-store}). Call sites now
      * pass {@code segment.records()} or {@code manager.records()} directly.
      */
     public static Iterator<CarveEvent> events(Iterator<byte[]> rawRecords) {

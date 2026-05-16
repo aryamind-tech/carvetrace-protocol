@@ -23,7 +23,7 @@ import java.util.Objects;
 
 /**
  * SHA-256 fingerprint of an ECDSA public key, used as the {@code key_fingerprint} field in {@code
- * .ctp} proof files (T30) and as the short identifier shown in {@code OndePulse} dashboards and CLI
+ * .ctp} proof files (T30) and as the short identifier shown in {@code CarvetracePulse} dashboards and CLI
  * output.
  */
 public final class KeyFingerprint {

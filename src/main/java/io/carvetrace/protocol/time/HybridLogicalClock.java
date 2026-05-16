@@ -26,7 +26,7 @@ import java.util.function.LongSupplier;
  * io.carvetrace.protocol.event.CarveEvent}.
  *
  * <p><strong>HLC is metadata, not an ordering guarantee.</strong> Per T4 ("HLC removed from
- * ordering guarantees — metadata only"), Onde's ordering comes from the SHA-256 hash chain
+ * ordering guarantees — metadata only"), Carvetrace's ordering comes from the SHA-256 hash chain
  * (intra-shard) and {@code intended_after} causal references (cross-shard). This clock exists so
  * events can be displayed in approximate physical-time order in dashboards and snapshots (T7 —
  * Global Snapshot, T13 — Aggregation timing). It is not consulted on the read-or-deliver path.
@@ -80,14 +80,14 @@ public final class HybridLogicalClock {
      * #now()} / {@link #update(long)} call. Positive means the HLC is ahead of wall — usually a
      * burst of calls inside one millisecond bumping the logical counter; persistently large
      * positive values point at a wall-clock that's drifting slow. Drives the {@code
-     * onde.hlc.physical_skew_nanos} gauge (prompt 02.10, Gap F).
+     * carvetrace.hlc.physical_skew_nanos} gauge (prompt 02.10, Gap F).
      */
     private final AtomicLong lastClockSkewNanos = new AtomicLong();
 
     /**
      * Number of times the wall-clock reading went backwards relative to the previous observed wall
      * reading — i.e. NTP step-correction or VM live-migration. Drives the {@code
-     * onde.hlc.backward_jump_count} counter (prompt 02.10, Gap F). Monotonic.
+     * carvetrace.hlc.backward_jump_count} counter (prompt 02.10, Gap F). Monotonic.
      */
     private final AtomicLong backwardJumpCount = new AtomicLong();
 
@@ -264,7 +264,7 @@ public final class HybridLogicalClock {
 
     /**
      * Total observed wall-clock backward jumps since this clock was constructed (prompt 02.10, Gap
-     * F). Monotonic; exposed for the {@code onde.hlc.backward_jump_count} counter.
+     * F). Monotonic; exposed for the {@code carvetrace.hlc.backward_jump_count} counter.
      */
     public long backwardJumpCount() {
         return backwardJumpCount.get();

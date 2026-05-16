@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Onde — SchemaEvent payload (T26, prompt 04.01).
+// Carvetrace — SchemaEvent payload (T26, prompt 04.01).
 //
 // A SchemaEvent is a single chain entry in the reserved schemas/<producerId>
 // chain. Its `payload` field encodes a SchemaEvent with the producer's full

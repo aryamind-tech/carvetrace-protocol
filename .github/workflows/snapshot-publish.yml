@@ -1,9 +1,9 @@
 name: snapshot-publish
 
 # Publishes 0.1.0-SNAPSHOT artifacts to GitHub Packages on every push to
-# main. Downstream repos (onde-store, onde-witness, onde-cli, onde-verify,
-# onde-sdk-java, onde-sdk-java-pro, …) consume these via their <repositories>
-# entry pointing at https://maven.pkg.github.com/aryamind-tech/onde-protocol.
+# main. Downstream repos (carvetrace-store, carvetrace-witness, carvetrace-cli, carvetrace-verify,
+# carvetrace-sdk-java, carvetrace-sdk-java-pro, …) consume these via their <repositories>
+# entry pointing at https://maven.pkg.github.com/aryamind-tech/carvetrace-protocol.
 #
 # Auth: GITHUB_TOKEN (auto-provisioned, packages:write).
 
@@ -46,5 +46,5 @@ jobs:
         # actual transfer to maven.pkg.github.com.
         run: |
           mvn -B -ntp -s settings.xml -DskipTests \
-            -DaltDeploymentRepository=github-packages::https://maven.pkg.github.com/aryamind-tech/onde-protocol \
+            -DaltDeploymentRepository=github-packages::https://maven.pkg.github.com/aryamind-tech/carvetrace-protocol \
             deploy

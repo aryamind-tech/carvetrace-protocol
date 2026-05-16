@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Onde — Producer Lifecycle Events (T14, prompt 03.04).
+// Carvetrace — Producer Lifecycle Events (T14, prompt 03.04).
 //
 // These messages are the canonical payload schemas for events on the
 // reserved /lifecycle/{producerId} chain. The chain itself uses the same
@@ -111,7 +111,7 @@ message ProducerTransferred {
 // segment that just sealed; parent_segment_root is the previous segment's
 // root (or 32 zero bytes for index 0).
 //
-// Added in onde-protocol 0.2.0 per D43 / prompt 09.06.5.
+// Added in carvetrace-protocol 0.2.0 per D43 / prompt 09.06.5.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message SegmentRotation {
@@ -138,7 +138,7 @@ enum RotationTrigger {
     PRODUCER_STOP                = 4;  // producer shutdown sealed the segment
 }
 
-// Index-entry lifecycle event (D45.3, prompt 09.09). Emitted by Onde Store
+// Index-entry lifecycle event (D45.3, prompt 09.09). Emitted by Carvetrace Store
 // on every primary chain event, into a reserved index/{producer_id} chain
 // (D45.2). One IndexEntry per primary event; carries the fields needed to
 // reconstruct the RocksDB query index (D45.1) deterministically on restart
@@ -155,7 +155,7 @@ enum RotationTrigger {
 // schema_hash: 32-byte schema fingerprint of the primary event; indexed
 //   by cf_schema.
 //
-// Added in onde-protocol 0.2.0 per D45.3 / prompt 09.09.
+// Added in carvetrace-protocol 0.2.0 per D45.3 / prompt 09.09.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers. Index
 // chains are NOT exported in .ctp proofs by default, but auditors can
@@ -191,7 +191,7 @@ message IndexEntry {
 // guarantee is enforced by DeduplicationIndex (D44.4) on the OUTPUT
 // write; AggregationPartial is purely state-recovery scaffolding.
 //
-// Added in onde-protocol 0.2.0 per D44.5 / prompt 09.08.
+// Added in carvetrace-protocol 0.2.0 per D44.5 / prompt 09.08.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message AggregationPartial {
@@ -202,15 +202,15 @@ message AggregationPartial {
     reserved 100 to 127;
 }
 
-// Node-trust establishment event (D46.3, prompt 09.10). Emitted by Onde Store
+// Node-trust establishment event (D46.3, prompt 09.10). Emitted by Carvetrace Store
 // onto the reserved node-trust/{cluster_id} chain when a peer node is first
 // trusted (per the configured TrustEstablishmentPolicy — TOFC by default in
-// v0.1.0). The chain itself is built like any other Onde chain: each event
+// v0.1.0). The chain itself is built like any other Carvetrace chain: each event
 // carries the standard envelope (parent_hash, hlc, schema_hash, producer-key
 // fingerprint, ECDSA signature) and is signed by the local node's signing
 // key.
 //
-// node_id: peer node's logical identity (matches OndeNodeServerConfig.nodeId).
+// node_id: peer node's logical identity (matches CarvetraceNodeServerConfig.nodeId).
 // cert_hash: SHA-256 of the peer's X.509 certificate DER bytes; primary
 //   identity discriminator inside the trust store.
 // cert_der: the full DER-encoded X.509 cert bytes; lets restart-rebuild
@@ -219,7 +219,7 @@ message AggregationPartial {
 // established_via: free-form name of the policy implementation that approved
 //   the peer (e.g. "TrustOnFirstConnectPolicy"); aids audit.
 //
-// Added in onde-protocol 0.2.0 per D46.3 / prompt 09.10.
+// Added in carvetrace-protocol 0.2.0 per D46.3 / prompt 09.10.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message NodeTrustEstablished {
@@ -232,7 +232,7 @@ message NodeTrustEstablished {
 }
 
 // Node certificate rotation event (D46.5, prompt 09.10). Emitted onto the
-// node-trust chain when an operator runs `onde rotate-node-key` on a node.
+// node-trust chain when an operator runs `carvetrace rotate-node-key` on a node.
 // References both old and new cert hashes plus an absolute HLC at which
 // the old cert is to be retired (operator-configurable; default 7 days from
 // rotation). Peers replicating the event update their trust store to accept
@@ -242,7 +242,7 @@ message NodeTrustEstablished {
 // After old_cert_retire_hlc passes, any node may emit a follow-up
 // NodeTrustRevoked(reason="rotation_complete") for the old cert hash.
 //
-// Added in onde-protocol 0.2.0 per D46.5 / prompt 09.10.
+// Added in carvetrace-protocol 0.2.0 per D46.5 / prompt 09.10.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message NodeCertRotated {
@@ -257,7 +257,7 @@ message NodeCertRotated {
 
 // Node-trust revocation event (D46.6, D46.7, prompt 09.10). Emitted onto the
 // node-trust chain when:
-// (a) An operator runs `onde trust revoke-node` (reason="compromise")
+// (a) An operator runs `carvetrace trust revoke-node` (reason="compromise")
 // (b) A cert rotation TTL expires (reason="rotation_complete")
 // (c) A peer cert presented at handshake time is past notAfter
 //     (reason="expired") — auto-revoke per D46.6
@@ -267,7 +267,7 @@ message NodeCertRotated {
 // canonical values above are recognised by NodeTrustStore for audit
 // surfacing.
 //
-// Added in onde-protocol 0.2.0 per D46.7 / prompt 09.10.
+// Added in carvetrace-protocol 0.2.0 per D46.7 / prompt 09.10.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message NodeTrustRevoked {
@@ -289,7 +289,7 @@ message NodeTrustRevoked {
 // commit hash) — free-form key/value pairs, not interpreted by the
 // framework.
 //
-// Added in onde-protocol 0.2.0 per D47 / prompt 09.11.
+// Added in carvetrace-protocol 0.2.0 per D47 / prompt 09.11.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message ProducerRegistered {
@@ -318,7 +318,7 @@ message ProducerRegistered {
 // that builds + signs the ConsumerError event and persists it via the
 // usual CarveRuntime.invokeProducer entry point.
 //
-// Added in onde-protocol 0.2.0 per D47.2 / prompt 09.11.
+// Added in carvetrace-protocol 0.2.0 per D47.2 / prompt 09.11.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message ConsumerError {
@@ -349,7 +349,7 @@ message ConsumerError {
 //   check (D50.4) — genTime MUST fall within [hlc(parent), hlc(next)] under
 //   a configurable skew window (default ±5 minutes).
 //
-// Added in onde-protocol 0.2.0 per D50.1 / prompt 09.14.
+// Added in carvetrace-protocol 0.2.0 per D50.1 / prompt 09.14.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 message ExternalTimeAnchor {

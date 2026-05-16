@@ -24,7 +24,7 @@ import java.util.Objects;
  * Immutable view of a created tag (T17, prompt 04.02). Returned by {@link
  * TagRegistry#create(String, String, EventHash, String)} and {@link TagRegistry#lookup(String)}.
  *
- * <p>Tag immutability is by construction: the underlying {@link TagEvent} is on a hash-chained Onde
+ * <p>Tag immutability is by construction: the underlying {@link TagEvent} is on a hash-chained Carvetrace
  * chain, and updating a "tag" is forbidden — operators publish a new tag with a new name to record
  * a correction. {@link CarveTag#equals(Object)} compares by full content; tag identity in
  * day-to-day use is the (producerId, name) pair, not the EventHash of the tag event itself.

@@ -28,7 +28,7 @@ import java.security.NoSuchAlgorithmException;
  * canonical {@code ContentRefProto} {@code FileDescriptorProto} bytes at the well-known version
  * {@code 1L}.
  *
- * <p>Keeping the schema_hash well-known and constant lets every Onde implementation (Java, Python,
+ * <p>Keeping the schema_hash well-known and constant lets every Carvetrace implementation (Java, Python,
  * future SDKs) recognise by-reference events without coordinating on a value out-of-band. The value
  * is fixed for {@code ContentRef v1}; a future v2 with new fields would mint a new schema_hash and
  * the old one would remain valid for legacy events.

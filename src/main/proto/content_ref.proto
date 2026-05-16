@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Onde — Content reference (PM.01 dual payload mode, spec v2.4).
+// Carvetrace — Content reference (PM.01 dual payload mode, spec v2.4).
 //
 // A ContentRef is the payload of a "by-reference" event. The producer
 // records a fact about content stored elsewhere (S3, customer DB,
@@ -46,7 +46,7 @@ message ContentRef {
     //   http://, https://  — HTTP fetch
     //   s3://     — AWS S3 / S3-compatible
     // Other schemes (gs://, azblob://, ipfs://, custom internal URIs)
-    // are pluggable via ContentResolver SPI in onde-verify.
+    // are pluggable via ContentResolver SPI in carvetrace-verify.
     string uri = 1;
 
     // SHA-256 of the referenced content. Always 32 bytes. The verifier

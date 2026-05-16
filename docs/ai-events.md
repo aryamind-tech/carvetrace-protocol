@@ -8,13 +8,13 @@ when used with the CarveTrace evidence engine.
 
 | Article 12 sub-clause | Schema | Field semantics |
 |---|---|---|
-| 12.1 (logs of operation) | OndeEvent envelope (always) | hash + parent + HLC + signature |
+| 12.1 (logs of operation) | CarvetraceEvent envelope (always) | hash + parent + HLC + signature |
 | 12.2(a) (process + outcome) | `AiInferenceEvent`, `AiSessionEvent` | model_id + decision + inference_hlc + intended_after |
 | 12.2(b) (reference databases) | (deferred to v0.2) | not in v0 schema |
 | 12.2(c) (input + pseudonymization) | `AiInferenceEvent.input_data_reference` + `subject_pseudonym` | applied via `@PII` annotation at produce-time |
 | 12.2(d) (human oversight) | `HumanOversightEvent` | reviewer_id + action + reviewer_signature |
 | 12.3 (retention) | `RetentionEvent` | policy_yaml + archive_proof_hash + applied_hlc |
-| 12.4 (logging triggers) | OndeEvent.intended_after | causal references stitched chain-side |
+| 12.4 (logging triggers) | CarvetraceEvent.intended_after | causal references stitched chain-side |
 
 ## Use case — Healthcare AI triage
 

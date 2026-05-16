@@ -42,8 +42,8 @@ import org.openjdk.jmh.annotations.Warmup;
  * Construction is O(N) in leaves; proof generation and verification are O(log2 N).
  *
  * <p>The hashing rule mirrors {@code CTP_SPECIFICATION §5.2} duplicate-last for odd-width levels —
- * intentionally self-contained here so {@code onde-protocol} stays free of a dependency on
- * {@code onde-verify}'s {@code MerkleTree} for the bench module.
+ * intentionally self-contained here so {@code carvetrace-protocol} stays free of a dependency on
+ * {@code carvetrace-verify}'s {@code MerkleTree} for the bench module.
  *
  * <p>Run via {@code mvn -P jmh test}. See BENCHMARKS.md.
  */

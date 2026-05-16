@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Onde — AI / Article 12 Event Schemas (REPACKAGING.FULL steps 21, 22, 24, 25).
+// Carvetrace — AI / Article 12 Event Schemas (REPACKAGING.FULL steps 21, 22, 24, 25).
 //
 // These messages are reference payload schemas for events that demonstrate
 // EU AI Act Article 12 ("record-keeping") and Article 32 RGPD (security of
@@ -43,9 +43,9 @@ syntax = "proto3";
 //
 // Pseudonymization annotations (REPACKAGING.FULL step 26): fields holding
 // personal data carry an // @PII comment marker. The reference SDK
-// implementation in onde-sdk-java applies a Pseudonymizer to fields marked
+// implementation in carvetrace-sdk-java applies a Pseudonymizer to fields marked
 // with the @PII annotation at produce-time. See io.carvetrace.sdk.pii in
-// onde-sdk-java for the runtime side.
+// carvetrace-sdk-java for the runtime side.
 
 package io.carvetrace.protocol.ai;
 
@@ -69,7 +69,7 @@ option java_outer_classname = "AiEventProto";
 //     EXACT model that produced this decision. 32 bytes.
 // - input_data_reference: opaque reference to the input data — typically
 //     an external storage URI ("s3://bucket/inputs/abc123") or a content
-//     hash. The Onde SDK pseudonymizes this field at produce-time when
+//     hash. The Carvetrace SDK pseudonymizes this field at produce-time when
 //     the application's payload-builder marks the field @PII, per
 //     REPACKAGING.FULL step 26. Free-form, ≤ 1024 UTF-8 bytes.
 // - decision: free-form decision output — "APPROVED", "REJECTED",
@@ -243,7 +243,7 @@ enum EndReason {
 //     archived events. The .ctp itself is uploaded to the archive sink
 //     (typically S3) by the CarveRetention API.
 // - archive_uri: opaque pointer to the archive storage location (e.g.
-//     "s3://onde-archive-prod/year=2024/...."). ≤ 1024 UTF-8 bytes.
+//     "s3://carvetrace-archive-prod/year=2024/...."). ≤ 1024 UTF-8 bytes.
 // - archived_event_count: how many events landed in the archive.
 // - rfc3161_token: optional DER-encoded TimeStampToken anchoring the
 //     archival timestamp to an external TSA (REUSES the D50.1

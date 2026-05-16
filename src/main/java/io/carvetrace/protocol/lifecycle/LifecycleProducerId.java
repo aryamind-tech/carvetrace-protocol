@@ -23,7 +23,7 @@ import java.util.Objects;
  * normal hash-chained chain through {@link io.carvetrace.protocol.producer.ProducerContext}, just
  * with a different producerId. Consumers and the framework subscribe to it automatically.
  *
- * <p>The lifecycle chain is itself a chain — same {@code OndeSegment} append, same {@code CasStore}
+ * <p>The lifecycle chain is itself a chain — same {@code CarvetraceSegment} append, same {@code CasStore}
  * CAS, same {@code HashComputer} preimage, same {@code ChainVerifier} walk. Lifecycle events are
  * simply data events with payload bytes that decode as one of the {@code
  * io.carvetrace.protocol.lifecycle.proto.LifecycleEvent} variants.

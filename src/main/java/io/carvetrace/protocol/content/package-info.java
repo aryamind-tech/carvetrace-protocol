@@ -15,16 +15,16 @@
  */
 
 /**
- * By-reference payload mode for Onde events (PM.01, spec v2.4).
+ * By-reference payload mode for Carvetrace events (PM.01, spec v2.4).
  *
- * <p>The default Onde payload mode is INLINE: each {@link io.carvetrace.protocol.event.CarveEvent}
+ * <p>The default Carvetrace payload mode is INLINE: each {@link io.carvetrace.protocol.event.CarveEvent}
  * carries its application bytes inside its {@code payload} field, and the chain hash binds those
  * bytes directly. Inline is the right default for small structured events (trade records, claim
  * events, access logs at the metadata level).
  *
  * <p>Some workloads need a different mode. Large content events ("a 100MB file was transferred"),
  * customer-storage-of-record (the customer already has S3, a DB, a document store), and privacy
- * sovereignty (GDPR, data residency) all push the content out of Onde while still requiring
+ * sovereignty (GDPR, data residency) all push the content out of Carvetrace while still requiring
  * cryptographic proof of "what happened, when, by whom". For these cases an event records a {@link
  * ContentRef} — URI plus content hash plus size plus type — instead of the bytes.
  *
@@ -40,7 +40,7 @@
  * <p>Producers attach a ref via the SDK's {@code WriteRequestBuilder.contentRef(...)} convenience.
  * Verifiers detect by-reference events via {@link CarveContent#payloadMode}, decode them via {@link
  * CarveContent#contentRef}, and (for full content verification) resolve the URI through a {@code
- * ContentResolver} (defined in {@code onde-verify}). Witness preserves both modes unchanged —
+ * ContentResolver} (defined in {@code carvetrace-verify}). Witness preserves both modes unchanged —
  * content fetching is a verifier-side concern, not a witness-side concern.
  *
  * @see io.carvetrace.protocol.content.PayloadMode

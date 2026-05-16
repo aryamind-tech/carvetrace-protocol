@@ -106,7 +106,7 @@ public record KeyCompromiseDeclaration(
 
     /**
      * True iff this declaration's window overlaps the inclusive HLC range {@code [rangeFromHlc,
-     * rangeUntilHlc]}. Used by Onde Witness when deciding whether to embed a {@link
+     * rangeUntilHlc]}. Used by Carvetrace Witness when deciding whether to embed a {@link
      * KeyCompromiseWarning} in a generated proof.
      */
     public boolean overlaps(long rangeFromHlc, long rangeUntilHlc) {

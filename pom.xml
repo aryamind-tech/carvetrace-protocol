@@ -10,17 +10,17 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>Onde Protocol</name>
+    <name>Carvetrace Protocol</name>
     <description>
-        The cryptographic event engine. Defines what a valid Onde event
+        The cryptographic event engine. Defines what a valid Carvetrace event
         IS: canonical preimage, codec, signature scheme, schema/tag/
         compromise/lifecycle event types, hybrid logical clock. Pure
-        library — zero Onde dependencies, intended for use by SDKs and
+        library — zero Carvetrace dependencies, intended for use by SDKs and
         verifiers in any language.
 
         Apache 2.0 licensed so the ecosystem can implement it freely.
     </description>
-    <url>https://onde.io</url>
+    <url>https://carvetrace.com</url>
     <inceptionYear>2026</inceptionYear>
 
     <licenses>
@@ -47,15 +47,15 @@
     </developers>
 
     <scm>
-        <connection>scm:git:git://github.com/aryamind-tech/onde-protocol.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com:aryamind-tech/onde-protocol.git</developerConnection>
-        <url>https://github.com/aryamind-tech/onde-protocol/tree/main</url>
+        <connection>scm:git:git://github.com/aryamind-tech/carvetrace-protocol.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com:aryamind-tech/carvetrace-protocol.git</developerConnection>
+        <url>https://github.com/aryamind-tech/carvetrace-protocol/tree/main</url>
         <tag>HEAD</tag>
     </scm>
 
     <issueManagement>
         <system>GitHub</system>
-        <url>https://github.com/aryamind-tech/onde-protocol/issues</url>
+        <url>https://github.com/aryamind-tech/carvetrace-protocol/issues</url>
     </issueManagement>
 
     <!--
@@ -82,7 +82,7 @@
         <required.maven.version>3.9.0</required.maven.version>
         <required.java.version>21</required.java.version>
 
-        <!-- Library versions. Kept tight: onde-protocol must stay
+        <!-- Library versions. Kept tight: carvetrace-protocol must stay
              dependency-minimal so SDKs in any language can mirror it. -->
         <protobuf.version>3.25.5</protobuf.version>
         <bouncycastle.version>1.78.1</bouncycastle.version>
@@ -284,7 +284,7 @@
                     </dependency>
                 </dependencies>
                 <configuration>
-                    <configLocation>${project.basedir}/onde-checkstyle.xml</configLocation>
+                    <configLocation>${project.basedir}/carvetrace-checkstyle.xml</configLocation>
                     <consoleOutput>true</consoleOutput>
                     <failOnViolation>true</failOnViolation>
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>

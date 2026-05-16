@@ -40,7 +40,7 @@ public class ReplicationException extends Exception {
     /**
      * Specific subclass thrown when {@link io.carvetrace.protocol.chain.HashComputer#computeHash}
      * run on the receive side differs from the wire-stamped {@code event.hash()}. Operators see
-     * these via the {@code onde.replication.hash_mismatch.count} counter; the cause is either
+     * these via the {@code carvetrace.replication.hash_mismatch.count} counter; the cause is either
      * in-flight network corruption (rare with TLS / gRPC framing) or a malicious upstream.
      */
     public static final class HashMismatch extends ReplicationException {

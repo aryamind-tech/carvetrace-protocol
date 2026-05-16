@@ -65,7 +65,7 @@ public record SubEventReference(EventHash compoundHash, int subIndex) {
      * <p>If a {@code SubEventReference} is created with an out-of-range {@code subIndex} and placed
      * in {@code intendedAfter}, the consumer's reorder buffer will silently TTL-timeout waiting for
      * the non-existent sub-event. The failure is detectable via the {@code
-     * onde.consumer.reorder_buffer.timeouts} metric but not at construction time here.
+     * carvetrace.consumer.reorder_buffer.timeouts} metric but not at construction time here.
      */
     public SubEventReference {
         Objects.requireNonNull(compoundHash, "compoundHash");

@@ -25,7 +25,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Immutable event record. Every Onde event carries its own SHA-256 hash, the hash of its
+ * Immutable event record. Every Carvetrace event carries its own SHA-256 hash, the hash of its
  * predecessor on the same shard, an HLC timestamp, the schema identifier of its payload, the
  * 32-byte SHA-256 fingerprint of the producer's public key, the payload bytes, the producer's ECDSA
  * signature, and an optional list of causal references ({@code intended_after} — see L2 in T2.5.3

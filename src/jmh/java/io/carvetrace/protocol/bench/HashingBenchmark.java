@@ -15,12 +15,10 @@
  */
 package io.carvetrace.protocol.bench;
 
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.PublicKey;
-import java.security.Signature;
-import java.security.spec.ECGenParameterSpec;
-import java.util.Random;
+import io.carvetrace.protocol.chain.HashComputer;
+import io.carvetrace.protocol.event.EventHash;
+import java.security.SecureRandom;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -35,11 +33,12 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Warmup;
 
 /**
- * JMH microbenchmark for ECDSA P-256 (secp256r1) signature verification.
+ * JMH microbenchmark for the SHA-256 chain hash computation (canonical preimage layout from
+ * {@link HashComputer}).
  *
- * <p>Verification is the dominant CPU cost in the Onde verifier read path — every event consumed
- * by Onde Verify (CLI, library, or WASM verifier) requires one signature check. Numbers from this
- * benchmark feed directly into the {@code docs/performance.md} "Verify throughput" table.
+ * <p>This is the per-event identity computation: every Carvetrace event has its {@link EventHash}
+ * derived from {@code SHA-256(canonical preimage)}. The preimage layout is fixed at
+ * {@code 112 + N*32 + payload} bytes (see {@link HashComputer} javadoc).
  *
  * <p>Run via {@code mvn -P jmh test}. See BENCHMARKS.md.
  */
@@ -49,39 +48,42 @@ import org.openjdk.jmh.annotations.Warmup;
 @Fork(value = 1, jvmArgsAppend = {"-XX:+UseG1GC", "-Xms512m", "-Xmx512m"})
 @Warmup(iterations = 3, time = 2)
 @Measurement(iterations = 5, time = 5)
-public class VerificationBenchmark {
+public class HashingBenchmark {
 
-    /** Payload size in bytes. */
     @Param({"256", "1024", "4096"})
     public int payloadSize;
 
+    private EventHash parentHash;
+    private byte[] schemaHash;
+    private byte[] producerKeyFingerprint;
     private byte[] payload;
-    private byte[] precomputedSignature;
-    private PublicKey verificationKey;
-    private Signature verifier;
 
     @Setup
-    public void setup() throws Exception {
+    public void setup() {
+        SecureRandom rng = new SecureRandom(new byte[] {42});
+
+        byte[] parentBytes = new byte[EventHash.LENGTH];
+        rng.nextBytes(parentBytes);
+        parentHash = new EventHash(parentBytes);
+
+        schemaHash = new byte[EventHash.LENGTH];
+        rng.nextBytes(schemaHash);
+
+        producerKeyFingerprint = new byte[HashComputer.PRODUCER_KEY_FINGERPRINT_LENGTH];
+        rng.nextBytes(producerKeyFingerprint);
+
         payload = new byte[payloadSize];
-        new Random(42).nextBytes(payload);
-
-        KeyPairGenerator gen = KeyPairGenerator.getInstance("EC");
-        gen.initialize(new ECGenParameterSpec("secp256r1"));
-        KeyPair kp = gen.generateKeyPair();
-        verificationKey = kp.getPublic();
-
-        Signature signer = Signature.getInstance("SHA256withECDSA");
-        signer.initSign(kp.getPrivate());
-        signer.update(payload);
-        precomputedSignature = signer.sign();
-
-        verifier = Signature.getInstance("SHA256withECDSA");
+        rng.nextBytes(payload);
     }
 
     @Benchmark
-    public boolean verifyEvent() throws Exception {
-        verifier.initVerify(verificationKey);
-        verifier.update(payload);
-        return verifier.verify(precomputedSignature);
+    public EventHash chainHash() {
+        return HashComputer.computeHash(
+                parentHash,
+                /* hlc */ 1234567890L,
+                schemaHash,
+                producerKeyFingerprint,
+                payload,
+                List.of());
     }
 }

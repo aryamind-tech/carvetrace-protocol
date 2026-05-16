@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// Onde — CompoundEvent payload (T22, prompt 03.05).
+// Carvetrace — CompoundEvent payload (T22, prompt 03.05).
 //
 // A CompoundEvent is a single chain entry whose `payload` field encodes a
 // CompoundPayload — N sub-events bundled atomically. The chain itself stays

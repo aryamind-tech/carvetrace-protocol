@@ -6,8 +6,8 @@
 # benchmark regressing more than 20 %.
 #
 # Component and end-to-end benchmarks (Phase 3 and Phase 4) are too
-# expensive for per-PR runs — they live under the onde-store and
-# onde-witness repos and are scheduled separately (nightly /
+# expensive for per-PR runs — they live under the carvetrace-store and
+# carvetrace-witness repos and are scheduled separately (nightly /
 # pre-release / weekly comprehensive).
 #
 # NOTE: JMH iteration counts are capped here for CI throughput. They

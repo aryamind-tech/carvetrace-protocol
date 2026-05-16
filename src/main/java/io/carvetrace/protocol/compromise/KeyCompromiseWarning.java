@@ -26,7 +26,7 @@ import java.util.Objects;
  * KeyCompromiseDeclaration}; if multiple compromises affect the same proof range, multiple warnings
  * are embedded.
  *
- * <p>Onde Witness is expected to render this to the verifying user as: <em>"Events in HLC range X
+ * <p>Carvetrace Witness is expected to render this to the verifying user as: <em>"Events in HLC range X
  * have chain integrity but suspect authenticity due to declared key compromise of fingerprint
  * Y."</em>
  *
