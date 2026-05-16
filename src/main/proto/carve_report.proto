@@ -74,12 +74,72 @@ message CanonicalReport {
   // RFC 3161 timestamp anchors covering the chain root over the period.
   repeated TsaAnchor tsa_anchors = 17;
 
+  // --- v0.1.2 additive extension (USER.REPORT.UPGRADE.V2 Phase 1) ---
+  // All fields below are OPTIONAL. Verifiers built for v0.1.1 (without
+  // these fields) MUST still validate v0.1.2 reports ; v0.1.2 verifiers
+  // MUST accept v0.1.1 reports that omit them (emit a "legacy report,
+  // completeness not asserted" warning, exit 1, when applicable).
+
+  // Producer business identifiers (human-readable context for compliance
+  // officers who do NOT have access to fingerprint↔producer mapping).
+  string producer_id           = 18;
+  string producer_display_name = 19;
+  int32  producer_shard_id     = 20;
+  string source_name           = 21;
+
+  // Temporal convenience : ISO-8601 UTC mirrors of the HLC timestamps,
+  // for human readers. Verifiers MUST NOT trust these for ordering ;
+  // HLC fields (period_from_hlc, period_to_hlc, generated_at_hlc) remain
+  // the cryptographic ground truth.
+  string period_from_utc       = 22;
+  string period_to_utc         = 23;
+  string generated_at_utc      = 24;
+
+  // Per-event manifest. Lets a verifier (a) enumerate every event in the
+  // period without re-scanning the carve-data, and (b) detect selective
+  // omission attacks when combined with range_merkle_root (Phase 2).
+  repeated EventManifestEntry event_manifest = 25;
+
+  // Human oversight cross-references. Populated only when the period
+  // contains HumanOversightEvent entries that reference earlier events.
+  repeated HumanOversightReference oversight_references = 26;
+
   enum Verdict {
     VERDICT_UNSPECIFIED = 0;
     VERIFIED = 1;
     PASSED_WITH_GAPS = 2;
     TAMPERING_DETECTED = 3;
   }
+}
+
+// One entry per event in the report period. The manifest is ordered by
+// chain_seq ascending and SHOULD be complete (i.e., every event in
+// [period_from_hlc, period_to_hlc] surfaces here). Phase 2 adds a
+// range_merkle_root committing to this list to make completeness
+// cryptographically verifiable.
+message EventManifestEntry {
+  bytes  event_hash       = 1;   // 32-byte canonical event hash
+  bytes  payload_digest   = 2;   // SHA-256 of the raw event payload
+  string event_type       = 3;   // e.g. "ai.inference", "human.oversight"
+  bytes  schema_hash      = 4;   // 32-byte SHA-256 of schema bytes
+  int64  hlc              = 5;
+  string hlc_utc          = 6;   // ISO-8601 UTC mirror of hlc
+  int64  chain_seq        = 7;   // 0-based sequence within the chain
+  // Empty for single-signer events ; populated with each additional
+  // signer's fingerprint for multi-party events.
+  repeated bytes signer_fingerprints = 8;
+}
+
+// Reference from a HumanOversightEvent to the event it reviews. Lets a
+// compliance officer answer "who approved/overrode/rejected event X ?"
+// without scanning the chain.
+message HumanOversightReference {
+  bytes  oversight_event_hash    = 1;
+  bytes  referenced_event_hash   = 2;
+  string reviewer_fingerprint    = 3;   // hex SHA-256 of reviewer SPKI DER
+  string action                  = 4;   // "APPROVE" | "OVERRIDE" | "REJECT"
+  string rationale               = 5;
+  int64  oversight_hlc           = 6;
 }
 
 message Anomaly {
