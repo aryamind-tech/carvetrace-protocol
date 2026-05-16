@@ -152,6 +152,22 @@ by the Slice C+ cross-impl harness.
 }
 ```
 
+**Note on `ai_evidence` for `.ctp`-envelope-only verification**: the `.ctp`
+envelope carries chain anchor hashes + Merkle paths but **not event
+payloads** (by design — the chain commits to events via hashes, not by
+storing their content). AI evidence (model registrations, inference
+events) can therefore only be surfaced when the verifier has access to a
+separate channel of event payloads (e.g. a CarveReport wrapper, an
+operator-supplied event store, or a producer-side decoded archive that
+the verifier reads alongside the `.ctp`). For witness-proof-only
+verification — the only mode supported by the canonical Java / Python /
+Rust verifiers in CARVETRACE.EVIDENCE.UPGRADE — the `ai_evidence` block
+is **omitted** entirely from the verdict JSON. Implementations MUST emit
+no `"ai_evidence"` key (not even `"ai_evidence": {…all-zeros…}`) in this
+mode. Operators that need the AI surfacing should compose the verifier
+with a payload-source-aware wrapper that populates the block separately
+and pretty-prints the merged JSON for the UI.
+
 ### 3.2 Field semantics
 
 | Field | Type | Notes |
@@ -172,7 +188,7 @@ by the Slice C+ cross-impl harness.
 | `multi_party.threshold_required` | int | `envelope.threshold_policy.min_signers` if present, else `1`. |
 | `multi_party.threshold_met` | bool | true iff `signers_count >= threshold_required`. |
 | `multi_party.required_roles_present` | bool | true iff every entry in `envelope.threshold_policy.required_roles` (default empty) appears in `signers_present`. |
-| `ai_evidence.*` | (see schema) | Counts and per-model summary. `models[].model_hash_hex` is lowercase hex of `ModelRegistrationEvent.model_hash`. |
+| `ai_evidence.*` | (see schema) \| **omitted for .ctp-only verification** | Counts and per-model summary. `models[].model_hash_hex` is lowercase hex of `ModelRegistrationEvent.model_hash`. **Omitted entirely** from the verdict JSON when the verifier sees only a `.ctp` envelope (no event payload channel) — see the note at the end of §3.1. Populated only by composed verifiers with access to event payloads. |
 | `failure` | object \| omitted | Present only when `verdict == FAILED`. Carries the FIRST failing check (defined by check evaluation order, §4). |
 
 ### 3.3 Timestamp formatting (CROSS-IMPL CRITICAL)
