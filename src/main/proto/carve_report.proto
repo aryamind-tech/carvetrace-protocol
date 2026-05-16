@@ -104,6 +104,30 @@ message CanonicalReport {
   // contains HumanOversightEvent entries that reference earlier events.
   repeated HumanOversightReference oversight_references = 26;
 
+  // --- v0.1.2 range-completeness commitment (USER.REPORT.UPGRADE.V2 Phase 2) ---
+  // Range Merkle root committing to the ordered list of event_manifest
+  // entries via com.carvetrace.verify.MerkleTree (CTP_SPECIFICATION §5.2 :
+  // leaves = 32-byte event hashes ; duplicate-last when odd ; SHA-256(L||R)
+  // internal nodes). A verifier that recomputes the root from event_manifest
+  // and finds a mismatch detects a producer that omitted, reordered, or
+  // substituted events. Empty (32 zero bytes) for v0.1.1 reports.
+  bytes range_merkle_root        = 27;
+  // 0-based chain_seq of the first event in the manifest. Combined with
+  // range_last_seq this lets the verifier check that
+  //   len(event_manifest) == range_last_seq - range_first_seq + 1
+  // catching attackers who omit an event but renumber the rest.
+  int64 range_first_seq          = 28;
+  int64 range_last_seq           = 29;
+  // Chain link bounds. pre_range_chain_head is the parent_hash of the
+  // first event in the manifest (or the genesis sentinel, 32 zero bytes,
+  // when range_first_seq == 0). post_range_chain_head is the event_hash
+  // of the last event in the manifest — which MUST equal chain_root for
+  // end-anchored ranges. Together they detect head- and tail-omission
+  // attacks where the manifest is internally consistent but truncated
+  // at either edge.
+  bytes pre_range_chain_head     = 30;
+  bytes post_range_chain_head    = 31;
+
   enum Verdict {
     VERDICT_UNSPECIFIED = 0;
     VERIFIED = 1;
