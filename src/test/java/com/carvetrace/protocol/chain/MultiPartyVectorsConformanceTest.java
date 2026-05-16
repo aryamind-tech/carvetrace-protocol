@@ -62,7 +62,8 @@ class MultiPartyVectorsConformanceTest {
         // Tiny hand-rolled JSON parsing — we only need to extract a flat list of vector
         // objects and read their fields. Avoids pulling Jackson into carvetrace-protocol.
         List<Vector> vectors = parseVectors(json);
-        assertEquals(3, vectors.size(), "expected 3 multi-party vectors (C, D, E)");
+        // v0.2.x deferrals-complete : corpus extended from 3 to 6 vectors (C, D, E, F, G, H).
+        assertEquals(6, vectors.size(), "expected 6 multi-party vectors (C, D, E, F, G, H)");
         for (Vector v : vectors) {
             byte[] javaPreimage =
                     HashComputer.preimageMultiParty(
