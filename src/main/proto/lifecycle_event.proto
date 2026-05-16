@@ -22,9 +22,9 @@ syntax = "proto3";
 // (see docs/proto-evolution.md): reserved 100..127 on every message,
 // and additions go in the cheap range 9..99 when needed.
 
-package io.carvetrace.protocol.lifecycle;
+package com.carvetrace.protocol.lifecycle;
 
-option java_package = "io.carvetrace.protocol.lifecycle.proto";
+option java_package = "com.carvetrace.protocol.lifecycle.proto";
 option java_multiple_files = true;
 option java_outer_classname = "LifecycleEventProto";
 

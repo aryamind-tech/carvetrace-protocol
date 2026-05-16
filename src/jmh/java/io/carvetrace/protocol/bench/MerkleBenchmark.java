@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.carvetrace.protocol.bench;
+package com.carvetrace.protocol.bench;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

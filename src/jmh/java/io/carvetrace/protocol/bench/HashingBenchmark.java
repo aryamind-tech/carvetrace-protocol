@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.carvetrace.protocol.bench;
+package com.carvetrace.protocol.bench;
 
-import io.carvetrace.protocol.chain.HashComputer;
-import io.carvetrace.protocol.event.EventHash;
+import com.carvetrace.protocol.chain.HashComputer;
+import com.carvetrace.protocol.event.EventHash;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.concurrent.TimeUnit;

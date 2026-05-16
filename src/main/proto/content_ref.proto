@@ -29,9 +29,9 @@ syntax = "proto3";
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
 
-package io.carvetrace.protocol.content;
+package com.carvetrace.protocol.content;
 
-option java_package = "io.carvetrace.protocol.content.proto";
+option java_package = "com.carvetrace.protocol.content.proto";
 option java_multiple_files = true;
 option java_outer_classname = "ContentRefProto";
 

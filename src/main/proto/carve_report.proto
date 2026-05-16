@@ -23,9 +23,9 @@ syntax = "proto3";
 // embedded blob, recomputes canonical_hash via deterministic proto
 // serialization, and compares with the value signed in Attestation.
 
-package io.carvetrace.proto.report;
+package com.carvetrace.proto.report;
 
-option java_package         = "io.carvetrace.protocol.report.proto";
+option java_package         = "com.carvetrace.protocol.report.proto";
 option java_multiple_files  = true;
 option java_outer_classname = "CarveReportProto";
 

@@ -23,9 +23,9 @@ syntax = "proto3";
 // append-only; reserved 100..127 documents the cheap-vs-expensive split.
 // See docs/proto-evolution.md.
 
-package io.carvetrace.protocol.schema;
+package com.carvetrace.protocol.schema;
 
-option java_package = "io.carvetrace.protocol.schema.proto";
+option java_package = "com.carvetrace.protocol.schema.proto";
 option java_multiple_files = true;
 option java_outer_classname = "SchemaEventProto";
 
