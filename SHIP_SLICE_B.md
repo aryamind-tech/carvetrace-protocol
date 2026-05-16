@@ -17,8 +17,8 @@
 | B2 | `carvetrace-sdk-java-pro` | `fd97ff2` | Add EnvelopeProducer for format-2 emission |
 | B3 | `carvetrace-verify` | `bdc59c6` | Slice B fixtures + cross-impl harness skeleton |
 | B3 | `carvetrace-protocol` | `85dbcfd` | docs(design): threshold-unmet semantics (paired with verify B3) |
-| B4 | `carvetrace-trust-roots` | (this slice) | Trust-roots PEMs populated + fetch script |
-| B4 | `carvetrace-protocol` | (this slice) | This shipping report |
+| B4 | `carvetrace-trust-roots` | `3a5311b` | Trust-roots PEMs populated + fetch script |
+| B4 | `carvetrace-protocol` | `4c849a2` | This shipping report |
 
 ---
 
