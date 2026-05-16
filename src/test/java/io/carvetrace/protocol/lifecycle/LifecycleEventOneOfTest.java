@@ -5,6 +5,7 @@
 package io.carvetrace.protocol.lifecycle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.carvetrace.protocol.lifecycle.proto.LifecycleEvent;

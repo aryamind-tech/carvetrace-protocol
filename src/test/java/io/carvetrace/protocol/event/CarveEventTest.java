@@ -7,6 +7,7 @@ package io.carvetrace.protocol.event;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import io.carvetrace.protocol.chain.HashComputer;
 import java.util.List;
 import org.junit.jupiter.api.Test;

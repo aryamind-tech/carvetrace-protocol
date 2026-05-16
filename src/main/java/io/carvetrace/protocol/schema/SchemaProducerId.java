@@ -24,10 +24,10 @@ import java.util.Objects;
  * different producerId. Consumers fetch from this chain when they encounter an event whose {@code
  * schema_hash} they have not yet cached.
  *
- * <p>The schema chain is itself a chain — same {@code CarvetraceSegment} append, same {@code CasStore}
- * CAS, same {@code HashComputer} preimage, same {@code ChainVerifier} walk. Schema events are
- * simply data events whose payload bytes decode (with the {@code "OSP1"} magic guard) as one of the
- * {@code io.carvetrace.protocol.schema.proto.SchemaEvent} records.
+ * <p>The schema chain is itself a chain — same {@code CarvetraceSegment} append, same {@code
+ * CasStore} CAS, same {@code HashComputer} preimage, same {@code ChainVerifier} walk. Schema events
+ * are simply data events whose payload bytes decode (with the {@code "OSP1"} magic guard) as one of
+ * the {@code io.carvetrace.protocol.schema.proto.SchemaEvent} records.
  *
  * <p>Mirrors {@link io.carvetrace.protocol.lifecycle.LifecycleProducerId} — the same naming-prefix
  * trick that lets a reserved chain reuse every existing chain primitive without bespoke storage.

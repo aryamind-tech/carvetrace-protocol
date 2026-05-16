@@ -21,8 +21,8 @@ import java.util.Objects;
  * Naming convention for the reserved per-producer key-compromise chain (T19, prompt 04.03). Every
  * producer with id {@code X} has a sibling compromise chain at {@code compromise/X} — stored as a
  * normal hash-chained chain through {@link io.carvetrace.protocol.producer.ProducerContext}, just
- * with a different producerId. Carvetrace Witness scans this chain when generating a proof to detect
- * overlap between the proof's HLC range and any declared key-compromise window.
+ * with a different producerId. Carvetrace Witness scans this chain when generating a proof to
+ * detect overlap between the proof's HLC range and any declared key-compromise window.
  *
  * <p>The compromise chain is itself a chain — same {@code CarvetraceSegment} append, same {@code
  * CasStore} CAS, same {@code HashComputer} preimage, same {@code ChainVerifier} walk.

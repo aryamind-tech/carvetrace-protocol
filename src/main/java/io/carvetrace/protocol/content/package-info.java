@@ -17,10 +17,10 @@
 /**
  * By-reference payload mode for Carvetrace events (PM.01, spec v2.4).
  *
- * <p>The default Carvetrace payload mode is INLINE: each {@link io.carvetrace.protocol.event.CarveEvent}
- * carries its application bytes inside its {@code payload} field, and the chain hash binds those
- * bytes directly. Inline is the right default for small structured events (trade records, claim
- * events, access logs at the metadata level).
+ * <p>The default Carvetrace payload mode is INLINE: each {@link
+ * io.carvetrace.protocol.event.CarveEvent} carries its application bytes inside its {@code payload}
+ * field, and the chain hash binds those bytes directly. Inline is the right default for small
+ * structured events (trade records, claim events, access logs at the metadata level).
  *
  * <p>Some workloads need a different mode. Large content events ("a 100MB file was transferred"),
  * customer-storage-of-record (the customer already has S3, a DB, a document store), and privacy

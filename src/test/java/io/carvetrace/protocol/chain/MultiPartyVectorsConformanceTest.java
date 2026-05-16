@@ -35,8 +35,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Conformance harness: assert that {@link HashComputer#preimageMultiParty} and {@link
  * HashComputer#computeHashMultiParty} produce byte-identical output to the Python reference for
- * every vector in {@code carvetrace-verify-python/tests/fixtures/multi-party-vectors.json}. This is the
- * Java-Python conformance check for the D49 multi-party preimage extension (09.13 Phase 8).
+ * every vector in {@code carvetrace-verify-python/tests/fixtures/multi-party-vectors.json}. This is
+ * the Java-Python conformance check for the D49 multi-party preimage extension (09.13 Phase 8).
  *
  * <p>The fixture file is consumed via a sibling-checkout path lookup; if the fixture file is not
  * present the test is skipped (e.g. when carvetrace-protocol is built standalone without the python
@@ -116,9 +116,9 @@ class MultiPartyVectorsConformanceTest {
 
     /**
      * Parse the multi-party-vectors.json payload into a list of {@link Vector}. This is a tiny
-     * hand-rolled parser specialised to the known schema; pulling Jackson into carvetrace-protocol just
-     * for one cross-impl test would be overkill and would also drag in a non-trivial transitive
-     * dependency footprint.
+     * hand-rolled parser specialised to the known schema; pulling Jackson into carvetrace-protocol
+     * just for one cross-impl test would be overkill and would also drag in a non-trivial
+     * transitive dependency footprint.
      */
     private static List<Vector> parseVectors(String json) {
         List<Vector> out = new ArrayList<>();

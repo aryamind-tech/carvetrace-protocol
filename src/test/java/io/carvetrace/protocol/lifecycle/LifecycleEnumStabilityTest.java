@@ -5,6 +5,7 @@
 package io.carvetrace.protocol.lifecycle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import io.carvetrace.protocol.lifecycle.proto.RotationTrigger;
 import org.junit.jupiter.api.Test;
 
