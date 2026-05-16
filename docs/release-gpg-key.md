@@ -7,7 +7,7 @@ production.
 
 | Field        | Value                                                              |
 |--------------|--------------------------------------------------------------------|
-| Identity     | `Aryamind SARL (Carvetrace release signing key) <releases@aryamind.ma>` |
+| Identity     | `Aryamind SARL (Carvetrace release signing key) <releases@carvetrace.com>` |
 | Key ID       | `4E31F70388F04EA8`                                                 |
 | Fingerprint  | `92A0F90DEC2F81A258D257514E31F70388F04EA8`                         |
 | Algorithm    | RSA 4096                                                           |
@@ -36,16 +36,16 @@ gpg --verify carvetrace-protocol-0.1.0.jar.asc carvetrace-protocol-0.1.0.jar
 A successful verification produces output containing:
 
 ```
-Good signature from "Aryamind SARL (Carvetrace release signing key) <releases@aryamind.ma>"
+Good signature from "Aryamind SARL (Carvetrace release signing key) <releases@carvetrace.com>"
 ```
 
 If you see a different identity, a different fingerprint, or a "BAD signature" message, the
 artifact has been tampered with or replaced — do not use it. Report the incident to
-`security@aryamind.ma` and re-verify by re-downloading from Maven Central directly.
+`security@carvetrace.com` and re-verify by re-downloading from Maven Central directly.
 
 ## Reporting key compromise
 
-If you suspect this key has been compromised, contact `security@aryamind.ma` immediately. We
+If you suspect this key has been compromised, contact `security@carvetrace.com` immediately. We
 will:
 
 1. Publish a key revocation certificate to the public keyservers (the revocation cert is held
