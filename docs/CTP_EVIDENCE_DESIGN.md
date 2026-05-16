@@ -252,6 +252,16 @@ The verdict is `WARNINGS` iff all checks are PASS/SKIP **and** any of:
   - `trust_model.x509_trust_level == "eidas-qualified"` and `signer.eidas_qualified == false`
 The verdict is `VERIFIED` otherwise.
 
+**Threshold-unmet semantics (Slice B decision)**: when `multi_party.threshold_met == false`
+(i.e. `signers_count < threshold_required`) OR when a required role from
+`threshold_policy.required_roles` is missing from `multi_party.signers_present`, the verifier
+treats this as a `signatures_valid` **FAIL** with attribution
+`CtpEnvelope.threshold_policy.min_signers` or
+`CtpEnvelope.threshold_policy.required_roles` respectively. This is a hard FAILED verdict, not
+a WARNINGS — a proof that does not satisfy its declared signer policy is not "verified with
+caveats", it is materially incomplete. The `multi_party` block remains populated in the verdict
+so callers can see the gap explicitly.
+
 ---
 
 ## 5. Per-implementation library choices
