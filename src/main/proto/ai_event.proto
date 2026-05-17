@@ -192,6 +192,8 @@ message AiSessionStarted {
     int64  started_hlc     = 5;
     int64  expected_end_hlc = 6;  // 0 when unknown; default 24h timeout
     map<string, string> metadata = 7;  // free-form session tags
+    // CARVETRACE.ARTICLE_12_2A.OPERATOR_IDENTIFICATION — additive (Decision 1.A)
+    OperatorIdentity operator = 8;  // Article 12.2(a) operator who started the session
     reserved 100 to 127;
 }
 
@@ -202,6 +204,59 @@ message AiSessionEnded {
     EndReason reason       = 3;
     int64  ended_hlc       = 4;
     uint64 inference_count = 5;  // optional — how many inferences fired during the session
+    // CARVETRACE.ARTICLE_12_2A.OPERATOR_IDENTIFICATION — additive (Decision 1.A)
+    OperatorIdentity final_operator = 6;  // operator at session-end (may differ from start)
+    repeated OperatorHandover handovers = 7;  // mid-session shift changes
+    reserved 100 to 127;
+}
+
+// =====================================================================
+// CARVETRACE.ARTICLE_12_2A.OPERATOR_IDENTIFICATION
+// =====================================================================
+//
+// Article 12.2(a) requires recording "the period of each use of the
+// system (start date and time and end date and time of each use)".
+// Article 16 (provider obligations) + Article 26 (deployer obligations)
+// imply identification of the *operator* responsible for each use.
+//
+// Difference :
+//   - Producer = cryptographic identity of the system (signing key)
+//   - Operator = human or organisational responsible at a moment
+//
+// Privacy-by-design : operator_pseudonym is the operator-side SHA-256
+// of the legal identifier (salted, kept by the operator's IAM). The
+// chain never carries names in clear.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message OperatorIdentity {
+    OperatorType type              = 1;
+    string operator_pseudonym      = 2;  // operator-side SHA-256 hash, no PII
+    string operator_org_id         = 3;
+    string operator_department     = 4;  // e.g. "compliance"
+    string operator_role           = 5;  // e.g. "DPO", "On-call Engineer"
+    string auth_method             = 6;  // "corporate_sso" | "service_account" | "scheduler"
+    string auth_session_id         = 7;  // for IAM traceability
+    bytes  operator_signature      = 8;  // optional ECDSA over session metadata
+    bytes  operator_key_fingerprint = 9; // 32-byte SHA-256 of operator public key
+    reserved 100 to 127;
+}
+
+// .ctp persisted — DO NOT add or remove enum values without an OWP major
+// version bump.
+enum OperatorType {
+    OPERATOR_TYPE_UNSPECIFIED      = 0;
+    OPERATOR_TYPE_HUMAN_INDIVIDUAL = 1;
+    OPERATOR_TYPE_DEPARTMENT       = 2;  // collective responsibility
+    OPERATOR_TYPE_AUTOMATED_SYSTEM = 3;  // scheduler / cron / batch
+    OPERATOR_TYPE_EXTERNAL_AUDITOR = 4;  // third-party auditor access
+}
+
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message OperatorHandover {
+    int64  handover_hlc            = 1;
+    OperatorIdentity from_operator = 2;
+    OperatorIdentity to_operator   = 3;
+    string reason                  = 4;  // "shift_change" | "escalation" | "delegation"
     reserved 100 to 127;
 }
 

@@ -13,6 +13,9 @@ import com.carvetrace.protocol.ai.proto.AiSessionEvent;
 import com.carvetrace.protocol.ai.proto.AiSessionStarted;
 import com.carvetrace.protocol.ai.proto.EndReason;
 import com.carvetrace.protocol.ai.proto.HumanOversightEvent;
+import com.carvetrace.protocol.ai.proto.OperatorHandover;
+import com.carvetrace.protocol.ai.proto.OperatorIdentity;
+import com.carvetrace.protocol.ai.proto.OperatorType;
 import com.carvetrace.protocol.ai.proto.OversightAction;
 import com.carvetrace.protocol.ai.proto.RetentionEvent;
 import com.google.protobuf.ByteString;
@@ -102,6 +105,85 @@ class AiEventProtoRoundtripTest {
         assertEquals(r, decoded);
         assertEquals(1_000_000L, decoded.getArchivedEventCount());
         assertFalse(decoded.getDeleteFromPrimary());
+    }
+
+    @Test
+    void ai_session_started_with_operator_roundtrip() throws InvalidProtocolBufferException {
+        OperatorIdentity op =
+                OperatorIdentity.newBuilder()
+                        .setType(OperatorType.OPERATOR_TYPE_HUMAN_INDIVIDUAL)
+                        .setOperatorPseudonym("sha256-of-subject")
+                        .setOperatorOrgId("acme-corp-prod")
+                        .setOperatorDepartment("compliance")
+                        .setOperatorRole("DPO")
+                        .setAuthMethod("corporate_sso")
+                        .setAuthSessionId("sso-session-123")
+                        .setOperatorKeyFingerprint(ByteString.copyFrom(new byte[32]))
+                        .build();
+        AiSessionEvent started =
+                AiSessionEvent.newBuilder()
+                        .setStarted(
+                                AiSessionStarted.newBuilder()
+                                        .setSessionId("batch-2026-05-17")
+                                        .setModelId("model-v1")
+                                        .setStartedHlc(1000L)
+                                        .setOperator(op)
+                                        .build())
+                        .build();
+        AiSessionEvent decoded = AiSessionEvent.parseFrom(started.toByteArray());
+        assertEquals(started, decoded);
+        assertEquals(
+                OperatorType.OPERATOR_TYPE_HUMAN_INDIVIDUAL,
+                decoded.getStarted().getOperator().getType());
+        assertEquals("DPO", decoded.getStarted().getOperator().getOperatorRole());
+    }
+
+    @Test
+    void ai_session_ended_with_handover_roundtrip() throws InvalidProtocolBufferException {
+        OperatorIdentity from =
+                OperatorIdentity.newBuilder()
+                        .setType(OperatorType.OPERATOR_TYPE_HUMAN_INDIVIDUAL)
+                        .setOperatorPseudonym("hash-A")
+                        .setOperatorRole("Day Operator")
+                        .build();
+        OperatorIdentity to =
+                OperatorIdentity.newBuilder()
+                        .setType(OperatorType.OPERATOR_TYPE_HUMAN_INDIVIDUAL)
+                        .setOperatorPseudonym("hash-B")
+                        .setOperatorRole("Night Operator")
+                        .build();
+        AiSessionEvent ended =
+                AiSessionEvent.newBuilder()
+                        .setEnded(
+                                AiSessionEnded.newBuilder()
+                                        .setSessionId("batch-2026-05-17")
+                                        .setReason(EndReason.NORMAL)
+                                        .setEndedHlc(2000L)
+                                        .setFinalOperator(to)
+                                        .addHandovers(
+                                                OperatorHandover.newBuilder()
+                                                        .setHandoverHlc(1500L)
+                                                        .setFromOperator(from)
+                                                        .setToOperator(to)
+                                                        .setReason("shift_change")
+                                                        .build())
+                                        .build())
+                        .build();
+        AiSessionEvent decoded = AiSessionEvent.parseFrom(ended.toByteArray());
+        assertEquals(ended, decoded);
+        assertEquals(1, decoded.getEnded().getHandoversCount());
+        assertEquals("shift_change", decoded.getEnded().getHandovers(0).getReason());
+        assertEquals("Night Operator", decoded.getEnded().getFinalOperator().getOperatorRole());
+    }
+
+    @Test
+    void operator_type_enum_ordinals_are_stable() {
+        // .ctp persisted — enum values MUST NOT renumber
+        assertEquals(0, OperatorType.OPERATOR_TYPE_UNSPECIFIED.getNumber());
+        assertEquals(1, OperatorType.OPERATOR_TYPE_HUMAN_INDIVIDUAL.getNumber());
+        assertEquals(2, OperatorType.OPERATOR_TYPE_DEPARTMENT.getNumber());
+        assertEquals(3, OperatorType.OPERATOR_TYPE_AUTOMATED_SYSTEM.getNumber());
+        assertEquals(4, OperatorType.OPERATOR_TYPE_EXTERNAL_AUDITOR.getNumber());
     }
 
     @Test
