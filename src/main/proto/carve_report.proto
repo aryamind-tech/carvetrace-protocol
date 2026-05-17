@@ -128,6 +128,16 @@ message CanonicalReport {
   bytes pre_range_chain_head     = 30;
   bytes post_range_chain_head    = 31;
 
+  // --- v0.1.2 TSA auto-anchoring (USER.REPORT.UPGRADE.V2 Phase 4) ---
+  // When `carvetrace report --tsa-anchor-now` was requested, these flags
+  // tell a verifier whether the producer (a) tried to mint a fresh anchor
+  // at report time, and (b) whether the attempt succeeded. A verifier
+  // that sees attempted=true && succeeded=false MUST surface a warning
+  // (the report is still cryptographically valid for its declared chain
+  // bounds, but freshness commitments the operator wanted are missing).
+  bool tsa_anchor_now_attempted  = 32;
+  bool tsa_anchor_now_succeeded  = 33;
+
   enum Verdict {
     VERDICT_UNSPECIFIED = 0;
     VERIFIED = 1;
