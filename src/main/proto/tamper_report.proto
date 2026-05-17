@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+// USER.REPORT.UPGRADE.V2 Phase 3 — TamperReport
+//
+// A standalone, signed evidence artefact that the producer (or the operator
+// running carvetrace tamper-report CLI) emits when integrity verification
+// surfaces a divergence in the chain. Distinct from CanonicalReport :
+//
+//   - CanonicalReport asserts "the chain looked like this for this period
+//     and verifies cleanly".
+//   - TamperReport asserts "we detected tampering at this specific point
+//     in the chain ; here is what was expected vs what we found, with TSA
+//     bounds on when the tamper could have occurred".
+//
+// The verifier (carvetrace verify) checks the embedded Attestation just as
+// it does for CanonicalReport ; the signature payload covers
+// SHA-256(deterministic_proto(TamperReport)) || actual_parent_hash ||
+// generated_at_hlc. The Attestation message and TsaAnchor message are
+// reused unchanged from carve_report.proto.
+//
+// Wire-level stability : field numbers are frozen. Add new fields with
+// new numbers ; never reuse or renumber existing ones.
+
+package carvetrace.tamper.v1;
+
+import "carve_report.proto";
+
+option java_package         = "com.carvetrace.protocol.tamper.proto";
+option java_multiple_files  = true;
+option java_outer_classname = "TamperReportProto";
+
+message TamperReport {
+  // Schema discriminator. v0.1 = "carvetrace.tamper-report.v1". Verifiers
+  // refuse anything they don't know.
+  string schema_version          = 1;
+
+  // When the report was generated. HLC remains the cryptographic ground
+  // truth ; generated_at_utc is a human-readable mirror.
+  int64  generated_at_hlc        = 2;
+  string generated_at_utc        = 3;
+
+  // --- Producer context (who detected the tamper) ---
+  string producer_id             = 4;
+  string producer_display_name   = 5;
+  int32  producer_shard_id       = 6;
+  bytes  producer_key_fingerprint = 7;  // 32-byte SHA-256 of SPKI DER
+  string carve_data_source       = 8;
+
+  // --- Divergence details (what was wrong) ---
+  TamperType type                = 9;
+  int64  first_divergence_seq    = 10;
+  bytes  first_divergence_event_hash = 11;
+  bytes  expected_parent_hash    = 12;
+  bytes  actual_parent_hash      = 13;
+  string divergence_reason       = 14;
+  // Which integrity axis surfaced the failure :
+  //   "chain_integrity" | "signatures_valid" | "tsa_valid" |
+  //   "multi_party_threshold" | "hlc_regression" | "intended_after_missing"
+  string axis_attribution        = 15;
+
+  // --- Temporal bounds from TSA anchors (when could it have happened ?) ---
+  // The most recent TSA anchor strictly before first_divergence_seq.
+  // Unset (default proto3) when no eligible pre-divergence anchor exists.
+  com.carvetrace.proto.report.TsaAnchor pre_divergence_anchor  = 16;
+  // The oldest TSA anchor strictly after first_divergence_seq. Unset when
+  // no eligible post-divergence anchor exists.
+  com.carvetrace.proto.report.TsaAnchor post_divergence_anchor = 17;
+  // Human-readable summary derived from the two anchors :
+  //   "between <pre.anchor_time_utc> and <post.anchor_time_utc>"
+  //   "after <pre.anchor_time_utc>" (when post is absent)
+  //   "unknown (no TSA anchors configured)" (when both are absent)
+  string detection_window_utc    = 18;
+
+  // --- Scope of the integrity check that surfaced the divergence ---
+  int64  events_checked          = 19;
+  int64  check_duration_ms       = 20;
+
+  // --- Producer-signed attestation (reuses the report-side Attestation) ---
+  // The signing payload is
+  //   SHA-256(deterministic_proto(TamperReport without attestation field))
+  //   || actual_parent_hash || generated_at_hlc
+  // and the producer's ECDSA P-256 key signs it. The verifier recomputes
+  // the same payload and re-runs the signature check ; matches gives
+  // proof the report came from the claimed producer + has not been
+  // tampered with after signing.
+  com.carvetrace.proto.report.Attestation attestation = 21;
+}
+
+enum TamperType {
+  TAMPER_TYPE_UNSPECIFIED        = 0;
+  TAMPER_CHAIN_LINK_BROKEN       = 1;
+  TAMPER_SIGNATURE_INVALID       = 2;
+  TAMPER_TSA_ANCHOR_INVALID      = 3;
+  TAMPER_MULTI_PARTY_THRESHOLD   = 4;
+  TAMPER_HLC_REGRESSION          = 5;
+  TAMPER_INTENDED_AFTER_MISSING  = 6;
+}
