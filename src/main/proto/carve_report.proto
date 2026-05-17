@@ -259,9 +259,23 @@ message TsaAnchor {
 // compares.
 message Attestation {
   bytes canonical_hash = 1;            // SHA-256 of canonical report bytes
-  bytes signature = 2;                 // ECDSA P-256 over (canonical_hash || chain_root || hlc)
+  bytes signature = 2;                 // signature over (canonical_hash || chain_root || hlc)
   bytes producer_key_fingerprint = 3;  // 32-byte SHA-256 of SPKI DER
   int64 attestation_hlc = 4;
+
+  // --- VCP.ALIGNMENT Axis 7 — algorithm-agility for post-quantum migration ---
+  // Algorithm identifier for the {hash, signature} pair :
+  //   ""                          → ECDSA-P256-SHA256 (today's default, empty = backward
+  //                                 compat for v0.1.1 attestations)
+  //   "ECDSA-P256-SHA256"         → today's default, explicit
+  //   "ECDSA-P384-SHA384"         → future stronger ECDSA option
+  //   "DILITHIUM3-SHAKE256"       → NIST PQC migration target (CRYSTALS-Dilithium)
+  //   "FALCON-512-SHAKE256"       → NIST PQC migration alternative
+  // A verifier MUST reject any value it does not recognise. Empty string and
+  // "ECDSA-P256-SHA256" verify under the existing ECDSA path ; other values
+  // require a verifier upgrade. This field is the seam for a future PQC switch
+  // without rewriting every signed report.
+  string signature_algorithm = 5;
 }
 
 // A spotlight proof : evidence that ONE specific event was signed and is part of
