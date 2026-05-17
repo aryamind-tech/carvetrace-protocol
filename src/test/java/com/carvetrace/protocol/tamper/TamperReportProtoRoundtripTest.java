@@ -36,7 +36,8 @@ class TamperReportProtoRoundtripTest {
                         .setActualParentHash(ByteString.copyFrom(new byte[32]))
                         .setDivergenceReason("event 42 parent_hash != event 41 hash")
                         .setAxisAttribution("chain_integrity")
-                        .setDetectionWindowUtc("between 2026-05-15T12:00:00Z and 2026-05-15T18:00:00Z")
+                        .setDetectionWindowUtc(
+                                "between 2026-05-15T12:00:00Z and 2026-05-15T18:00:00Z")
                         .setEventsChecked(100)
                         .setCheckDurationMs(1500)
                         .build();
@@ -83,8 +84,7 @@ class TamperReportProtoRoundtripTest {
         assertEquals(r, decoded);
         assertEquals("DigiCert", decoded.getPreDivergenceAnchor().getTsaProvider());
         assertEquals("Sectigo", decoded.getPostDivergenceAnchor().getTsaProvider());
-        assertEquals(
-                ByteString.copyFromUtf8("sig-bytes"), decoded.getAttestation().getSignature());
+        assertEquals(ByteString.copyFromUtf8("sig-bytes"), decoded.getAttestation().getSignature());
     }
 
     @Test
