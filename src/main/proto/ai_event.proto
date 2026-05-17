@@ -267,3 +267,136 @@ message RetentionEvent {
     int64  applied_hlc                = 9;
     reserved 100 to 127;
 }
+
+// =====================================================================
+// AI Act Annex IV primitives (CARVETRACE.AI_ACT.PRIMITIVES)
+// =====================================================================
+//
+// These events sit alongside the Article 12 family above and complete
+// the AI Act lifecycle :
+//
+//   ModelRegistrationEvent (evidence_ai.proto) → DatasetReferenceEvent →
+//   AiInferenceEvent → HumanOversightEvent → BiasMonitoringEvent
+//
+// `ModelRegistrationEvent` lives in evidence_ai.proto (extended in the
+// same work order). `DatasetReferenceEvent` and `BiasMonitoringEvent`
+// live HERE alongside the other Article 12 events for semantic
+// cohesion (operator Decision A1).
+//
+// All payloads — they live inside CarveEvent.payload bytes and do NOT
+// touch the canonical preimage of the chain hash.
+//
+// FAIRNESS METRICS POLICY (important) :
+//   CarveTrace ATTESTS metrics computed by the customer. CarveTrace
+//   does NOT compute fairness metrics. The proto carries metric values
+//   verbatim as the customer provided them ; cryptographic integrity
+//   covers the values + the report hash, not their statistical
+//   correctness.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+
+// Formal declaration that a dataset (training, validation, test, or
+// production input) was acquired and put under retention. Records hash,
+// role, privacy classification, and lifecycle bounds so an auditor can
+// trace provenance per AI Act Annex IV §2 (Data and Data Governance).
+message DatasetReferenceEvent {
+    string dataset_id                  = 1;  // human-readable identifier
+    string dataset_version             = 2;  // semantic version or YYYY-MM-DD
+    bytes  dataset_hash                = 3;  // 32-byte SHA-256 of dataset (or manifest)
+
+    // Usage classification (Annex IV §2(d)) :
+    //   "TRAINING" | "VALIDATION" | "TEST" |
+    //   "PRODUCTION_INPUT" | "FINE_TUNING"
+    string dataset_role                = 4;
+
+    string dataset_description         = 5;
+    // Provenance pointer :
+    //   "internal" | "external_vendor:<name>" | "public:<URL>"
+    string source_provenance           = 6;
+
+    int64  record_count                = 7;  // approximate count
+    // Format identifier :
+    //   "csv" | "parquet" | "jsonl" | "tfrecord" | other
+    string format                      = 8;
+
+    // Privacy classification (AI Act Annex IV §2 + GDPR Art 6) :
+    bool   contains_personal_data      = 9;
+    // Free-form categories e.g. "demographic, behavioral".
+    string personal_data_categories    = 10;
+    // Anonymization method applied, e.g. "k-anonymity-5",
+    // "differential-privacy-eps-1.0", "" if none.
+    string anonymization_method        = 11;
+
+    // Lifecycle bounds. retired_at_hlc = 0 means "still in use".
+    int64  acquired_at_hlc             = 12;
+    int64  retired_at_hlc              = 13;
+
+    // Compliance refs.
+    string licensing_terms             = 14;
+    // GDPR Article 6 basis identifier (e.g. "6(1)(a)-consent",
+    // "6(1)(f)-legitimate-interest"). Empty when N/A.
+    string data_subject_rights_basis   = 15;
+
+    reserved 100 to 127;
+}
+
+// Operator-computed fairness metric, attested verbatim by CarveTrace.
+// One BiasMonitoringEvent carries many. Statistical correctness is the
+// operator's responsibility ; CarveTrace pins the values + their hash.
+message FairnessMetric {
+    // Metric identifier, e.g. "demographic_parity_difference",
+    // "equalized_odds_difference", "calibration_within_subgroup".
+    string metric_name           = 1;
+    // Protected attribute under analysis, e.g. "gender", "age_group",
+    // "ethnicity".
+    string protected_attribute   = 2;
+    // The two subgroups being compared.
+    string subgroup_a            = 3;
+    string subgroup_b            = 4;
+    // Metric value reported by the operator.
+    double value                 = 5;
+    // Acceptable threshold per the operator's fairness policy.
+    double threshold             = 6;
+    // True iff value is within threshold per the operator's evaluation.
+    bool   within_threshold      = 7;
+
+    reserved 100 to 127;
+}
+
+// Periodic fairness-monitoring attestation. The customer computes
+// metrics ; CarveTrace records the results + report hash + action
+// taken under cryptographic seal.
+message BiasMonitoringEvent {
+    // Model under monitoring (matches a prior ModelRegistrationEvent).
+    string model_id                    = 1;
+    string model_version               = 2;
+    bytes  model_version_hash          = 3;
+
+    // Monitoring window (HLC bounds).
+    int64  monitoring_period_from_hlc  = 4;
+    int64  monitoring_period_to_hlc    = 5;
+
+    // Pre-computed metrics (each as FairnessMetric above).
+    repeated FairnessMetric metrics    = 6;
+
+    // 32-byte SHA-256 of the full bias-monitoring report (PDF / JSON)
+    // the customer produced. CarveTrace attests the hash ; the report
+    // itself lives at full_report_location.
+    bytes  full_report_hash            = 7;
+    // Pointer to the full report (URL, S3 URI, internal artefact ID).
+    string full_report_location        = 8;
+
+    // Decisions taken in response :
+    //   "NONE" | "MODEL_RETRAIN" | "MODEL_WITHDRAW" |
+    //   "PARAMETER_ADJUST"
+    string action_taken                = 9;
+    // Free-text rationale for the action.
+    string action_rationale            = 10;
+
+    // Operator team + tool used to compute the metrics (audit trail).
+    string computed_by_team            = 11;
+    // e.g. "fairlearn-0.9", "aif360-0.5".
+    string computed_by_tool            = 12;
+
+    reserved 100 to 127;
+}

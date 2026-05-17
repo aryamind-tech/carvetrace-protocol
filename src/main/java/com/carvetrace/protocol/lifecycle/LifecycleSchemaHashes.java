@@ -15,6 +15,9 @@
  */
 package com.carvetrace.protocol.lifecycle;
 
+import com.carvetrace.protocol.ai.proto.BiasMonitoringEvent;
+import com.carvetrace.protocol.ai.proto.DatasetReferenceEvent;
+import com.carvetrace.protocol.evidence_ai.proto.ModelRegistrationEvent;
 import com.carvetrace.protocol.lifecycle.proto.AggregationPartial;
 import com.carvetrace.protocol.lifecycle.proto.ConsumerError;
 import com.carvetrace.protocol.lifecycle.proto.ExternalTimeAnchor;
@@ -75,6 +78,23 @@ public final class LifecycleSchemaHashes {
     /** Schema hash for {@link ExternalTimeAnchor}. D50.1 lifecycle event (prompt 09.14). */
     public static final byte[] EXTERNAL_TIME_ANCHOR =
             computeForMessage(ExternalTimeAnchor.getDescriptor());
+
+    // --- CARVETRACE.AI_ACT.PRIMITIVES — AI Act Annex IV event types ---
+    // Cross-impl byte-identity preserved : SchemaHash is the SHA-256 of the
+    // protoc-generated DescriptorProto bytes, which are deterministic
+    // across protoc versions for a frozen .proto definition.
+
+    /** Schema hash for {@link ModelRegistrationEvent}. AI Act Annex IV (operator C1 extension). */
+    public static final byte[] MODEL_REGISTRATION =
+            computeForMessage(ModelRegistrationEvent.getDescriptor());
+
+    /** Schema hash for {@link DatasetReferenceEvent}. AI Act Annex IV §2 (Data Governance). */
+    public static final byte[] DATASET_REFERENCE =
+            computeForMessage(DatasetReferenceEvent.getDescriptor());
+
+    /** Schema hash for {@link BiasMonitoringEvent}. AI Act Article 15 (Accuracy & Robustness). */
+    public static final byte[] BIAS_MONITORING =
+            computeForMessage(BiasMonitoringEvent.getDescriptor());
 
     private LifecycleSchemaHashes() {}
 

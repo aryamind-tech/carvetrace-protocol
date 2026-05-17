@@ -61,7 +61,41 @@ message ModelRegistrationEvent {
   // Identifier of the entity that registered this model. Conventional
   // value is the SHA-256 fingerprint of the producer signer's SPKI DER
   // (same convention as Signature.signer_id), expressed as lowercase hex.
+  // Semantically also serves as the operator_contact for AI Act mapping
+  // (CARVETRACE.AI_ACT.PRIMITIVES C1) — no rename, alias.
   string registered_by = 7;
+
+  // --- AI Act Annex IV extension fields (CARVETRACE.AI_ACT.PRIMITIVES) ---
+  // All additive. Field numbers 8-16 in the 8..99 ops range. Empty / zero
+  // / "" defaults preserve byte-identity for pre-AI-Act ModelRegistration
+  // events.
+
+  // SHA-256 of validation dataset. Empty when not applicable.
+  bytes  validation_data_hash      = 8;
+  // SHA-256 of the fairness metrics report (PDF / JSON computed by the
+  // operator). CarveTrace attests the hash ; CarveTrace does NOT compute
+  // fairness metrics.
+  bytes  fairness_metrics_hash     = 9;
+  // SHA-256 of the performance metrics report (latency, accuracy, etc.).
+  bytes  performance_metrics_hash  = 10;
+  // AI Act Annex III domain :
+  //   "biometric" | "infrastructure" | "education" | "employment" |
+  //   "essential_services" | "law_enforcement" | "migration" | "justice" |
+  //   "other"
+  string applicable_to_domain      = 11;
+  // Lifecycle status :
+  //   "ACTIVE" | "DEPRECATED" | "WITHDRAWN"
+  string registration_status       = 12;
+  // Effective period bounds. effective_from_hlc is the AI-Act-mapping
+  // semantic alias of registered_at_hlc (above) ; the SDK keeps them
+  // equal at write time. effective_until_hlc = 0 means "still active".
+  int64  effective_from_hlc        = 13;
+  int64  effective_until_hlc       = 14;
+  // Organisation deploying the model (org-level identifier, distinct from
+  // the per-key registered_by fingerprint).
+  string operator_org_id           = 15;
+  // Free-text justification / notes for the registration.
+  string registration_notes        = 16;
 
   reserved 100 to 127;
 }
