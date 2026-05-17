@@ -363,6 +363,69 @@ message FairnessMetric {
     reserved 100 to 127;
 }
 
+// =====================================================================
+// Biometric match (AI Act Article 12.2(c) + Article 12.4)
+// =====================================================================
+//
+// Specialised event for high-risk biometric systems (Annex III §1(a)).
+// PRIVACY-BY-DESIGN : stores only HASHES of biometric templates, never
+// the raw templates themselves. CarveTrace attests the match outcome ;
+// CarveTrace does NOT implement matching algorithms.
+
+enum MatchOutcome {
+    MATCH_OUTCOME_UNSPECIFIED  = 0;
+    MATCH_OUTCOME_MATCH_FOUND  = 1;  // at least one candidate above threshold
+    MATCH_OUTCOME_NO_MATCH     = 2;
+    MATCH_OUTCOME_AMBIGUOUS    = 3;  // multiple above threshold, requires oversight
+    MATCH_OUTCOME_ERROR        = 4;  // technical failure (low quality input, alg error)
+}
+
+message MatchCandidate {
+    bytes  candidate_subject_pseudonym  = 1;
+    double match_score                  = 2;
+    int32  rank                         = 3;  // 1 = best match
+    bool   above_threshold              = 4;
+    reserved 100 to 127;
+}
+
+message BiometricMatchEvent {
+    string match_session_id                  = 1;
+    int64  match_hlc                         = 2;
+    string match_purpose                     = 3;  // "identification"|"verification"|"categorisation"
+
+    string model_id                          = 4;
+    string model_version                     = 5;
+    bytes  model_version_hash                = 6;
+
+    bytes  reference_database_event_hash     = 7;
+    string reference_database_id             = 8;
+    bytes  reference_database_snapshot_hash  = 9;
+
+    bytes  input_template_hash               = 10; // SHA-256 of template, NEVER the template
+    string input_modality                    = 11; // "face"|"fingerprint"|"iris"|"voice"|"gait"|other
+    string input_capture_device_id           = 12;
+    string input_capture_location            = 13;
+    bytes  input_subject_pseudonym           = 14;
+
+    MatchOutcome outcome                     = 15;
+    repeated MatchCandidate candidates       = 16;
+    double match_threshold_used              = 17;
+
+    // "MATCH_ACCEPTED" | "MATCH_REJECTED" | "NO_MATCH" | "REQUIRES_OVERSIGHT"
+    string final_decision                    = 18;
+    bytes  decision_referenced_oversight     = 19;  // HumanOversightEvent hash, if any
+
+    string legal_basis                       = 20;
+    string operator_purpose                  = 21;
+
+    bool   high_risk_biometric               = 22;
+    // Article 5 prohibited use case flag — MUST be false unless an Article 26
+    // derogation is documented (e.g. law-enforcement exemption).
+    bool   real_time_in_public               = 23;
+
+    reserved 100 to 127;
+}
+
 // Periodic fairness-monitoring attestation. The customer computes
 // metrics ; CarveTrace records the results + report hash + action
 // taken under cryptographic seal.

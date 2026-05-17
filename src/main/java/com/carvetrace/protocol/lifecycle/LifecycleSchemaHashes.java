@@ -16,6 +16,7 @@
 package com.carvetrace.protocol.lifecycle;
 
 import com.carvetrace.protocol.ai.proto.BiasMonitoringEvent;
+import com.carvetrace.protocol.ai.proto.BiometricMatchEvent;
 import com.carvetrace.protocol.ai.proto.DatasetReferenceEvent;
 import com.carvetrace.protocol.evidence_ai.proto.ModelRegistrationEvent;
 import com.carvetrace.protocol.lifecycle.proto.AggregationPartial;
@@ -99,6 +100,10 @@ public final class LifecycleSchemaHashes {
     /** Schema hash for {@link BiasMonitoringEvent}. AI Act Article 15 (Accuracy & Robustness). */
     public static final byte[] BIAS_MONITORING =
             computeForMessage(BiasMonitoringEvent.getDescriptor());
+
+    /** Schema hash for {@link BiometricMatchEvent}. AI Act Article 12.2(c) + 12.4. */
+    public static final byte[] BIOMETRIC_MATCH =
+            computeForMessage(BiometricMatchEvent.getDescriptor());
 
     // --- CARVETRACE.ARTICLE_12_3.RETENTION lifecycle events ---
 
