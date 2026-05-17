@@ -1,0 +1,168 @@
+syntax = "proto3";
+
+// CARVETRACE.AI_ACT.ANNEX_IV_REPORT — operator decision B :
+//
+//   "Nouveau proto AnnexIvAuditTrailSupplement (pas renderer-only).
+//    Raison : sections Annex IV doivent être pré-calculées et signées
+//    en bloc, pas recomputed au rendering. Le proto référence le
+//    CanonicalReport parent via canonical_hash."
+//
+// This is a SECTION of an operator-authored AI Act Annex IV file. It is
+// NOT "the AI Act compliance report" — the narrative sections (system
+// description, intended purpose, methodology, etc.) MUST be authored by
+// the operator. CarveTrace contributes the cryptographically signed
+// audit-trail evidence that complements the operator's documentation.
+//
+// Naming : "AI Act Annex IV Audit Trail Supplement" — never "AI
+// Compliance Report" (per the operator's anti-overpromise rule).
+//
+// Wire-level stability : field numbers are frozen. Add new fields with
+// new numbers ; never reuse or renumber.
+//
+// Signing : reuses the existing carve_report.proto Attestation message
+// + AttestationSigner pipeline. The supplement is itself a deterministic
+// proto whose SHA-256 is signed alongside the parent CanonicalReport's
+// canonical_hash (when one exists) so a verifier can confirm the
+// supplement is bound to a specific periodic report.
+
+package com.carvetrace.proto.annex_iv;
+
+import "carve_report.proto";
+
+option java_package         = "com.carvetrace.protocol.annex_iv.proto";
+option java_multiple_files  = true;
+option java_outer_classname = "AnnexIvSupplementProto";
+
+message AnnexIvAuditTrailSupplement {
+  // Header
+  string schema_version           = 1;   // "carvetrace.annex-iv-supplement.v1"
+  string supplement_id            = 2;   // operator-chosen unique ID
+  int64  generated_at_hlc         = 3;
+  string generated_at_utc         = 4;
+
+  // Coverage
+  int64  period_from_hlc          = 5;
+  int64  period_to_hlc            = 6;
+  string period_from_utc          = 7;
+  string period_to_utc            = 8;
+
+  // Producer context (mirrors CanonicalReport v0.1.2 fields)
+  string producer_id              = 9;
+  string producer_display_name    = 10;
+  string operator_org_id          = 11;
+  int32  producer_shard_id        = 12;
+  bytes  producer_key_fingerprint = 13;
+  string source_name              = 14;
+
+  // Section 1 — System overview (ModelRegistrationEvents in period)
+  repeated ModelRegistrationSummary models_in_period = 15;
+
+  // Section 2 — Datasets referenced in period
+  repeated DatasetReferenceSummary datasets_in_period = 16;
+
+  // Section 3 — Risk management observations
+  repeated BiasMonitoringSummary bias_observations    = 17;
+  repeated TamperingObservation  tampering_observations = 18;
+
+  // Section 4 — Human oversight statistics
+  HumanOversightStatistics oversight_stats = 19;
+
+  // Section 5 — Audit trail integrity (the core cryptographic proof)
+  AuditTrailIntegrity audit_trail          = 20;
+
+  // Section 6 — Inference statistics
+  InferenceStatistics inference_stats      = 21;
+
+  // External anchors covering the chain head over the period
+  repeated com.carvetrace.proto.report.TsaAnchor tsa_anchors = 22;
+
+  // Producer-signed attestation (reuses report-side Attestation).
+  // Signing payload :
+  //   SHA-256(deterministic_proto(supplement without attestation))
+  //   || parent_canonical_hash (32 zero bytes if no parent)
+  //   || generated_at_hlc
+  com.carvetrace.proto.report.Attestation attestation = 23;
+
+  // Optional binding to a parent CanonicalReport. When set, the verifier
+  // can confirm "this supplement was generated alongside that report".
+  // 32 bytes ; empty when supplement is standalone.
+  bytes parent_canonical_hash = 24;
+}
+
+message ModelRegistrationSummary {
+  bytes  registration_event_hash = 1;   // CarveEvent.hash of the registration event
+  string model_id                = 2;
+  string model_version           = 3;
+  bytes  model_version_hash      = 4;
+  string applicable_to_domain    = 5;
+  int64  effective_from_hlc      = 6;
+  int64  effective_until_hlc     = 7;
+  string registration_status     = 8;
+}
+
+message DatasetReferenceSummary {
+  bytes  reference_event_hash    = 1;
+  string dataset_id              = 2;
+  string dataset_version         = 3;
+  bytes  dataset_hash            = 4;
+  string dataset_role            = 5;
+  bool   contains_personal_data  = 6;
+}
+
+message BiasMonitoringSummary {
+  bytes  monitoring_event_hash      = 1;
+  string model_id                   = 2;
+  int64  monitoring_period_from_hlc = 3;
+  int64  monitoring_period_to_hlc   = 4;
+  int32  metrics_count              = 5;
+  int32  within_threshold_count     = 6;
+  string action_taken               = 7;
+}
+
+message TamperingObservation {
+  int64  detected_at_hlc        = 1;
+  // "chain_link_broken" | "signature_invalid" | "tsa_anchor_invalid" |
+  // "multi_party_threshold" | "hlc_regression" | "intended_after_missing"
+  string detection_type         = 2;
+  int64  first_divergence_seq   = 3;
+  bool   resolved               = 4;
+  // CarveEvent.hash of the signed TamperReport, when one was emitted.
+  bytes  resolution_event_hash  = 5;
+}
+
+message HumanOversightStatistics {
+  int64  total_inferences_in_period      = 1;
+  int64  inferences_with_oversight       = 2;
+  int64  oversight_actions_approve       = 3;
+  int64  oversight_actions_override      = 4;
+  int64  oversight_actions_reject        = 5;
+  // 0.0 .. 100.0
+  double oversight_ratio_percent         = 6;
+  // Lowercase-hex reviewer fingerprints observed during the period.
+  repeated string distinct_reviewer_fingerprints = 7;
+}
+
+message AuditTrailIntegrity {
+  bytes  range_merkle_root         = 1;
+  int64  range_first_seq           = 2;
+  int64  range_last_seq            = 3;
+  bytes  pre_range_chain_head      = 4;
+  bytes  post_range_chain_head     = 5;
+  bytes  chain_root_at_generation  = 6;
+  int64  total_events_in_period    = 7;
+  // "VERIFIED" | "TAMPER_DETECTED"
+  string integrity_verdict         = 8;
+}
+
+message InferenceStatistics {
+  int64  total_inferences          = 1;
+  // model_id → count
+  map<string, int64> inferences_by_model = 2;
+  // "approve"/"reject"/"escalate"/... → count
+  map<string, int64> decisions_by_outcome = 3;
+  double avg_confidence_score      = 4;
+  // Count of inferences whose confidence was below the operator-defined
+  // low-confidence threshold ; the threshold itself is operator policy
+  // and not pinned here.
+  int32  low_confidence_count      = 5;
+}
