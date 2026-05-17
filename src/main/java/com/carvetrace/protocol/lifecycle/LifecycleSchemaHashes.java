@@ -26,7 +26,11 @@ import com.carvetrace.protocol.lifecycle.proto.NodeCertRotated;
 import com.carvetrace.protocol.lifecycle.proto.NodeTrustEstablished;
 import com.carvetrace.protocol.lifecycle.proto.NodeTrustRevoked;
 import com.carvetrace.protocol.lifecycle.proto.ProducerRegistered;
+import com.carvetrace.protocol.lifecycle.proto.RetentionEnforcement;
+import com.carvetrace.protocol.lifecycle.proto.RetentionPolicyDeclaration;
+import com.carvetrace.protocol.lifecycle.proto.RetentionProof;
 import com.carvetrace.protocol.lifecycle.proto.SegmentRotation;
+import com.carvetrace.protocol.lifecycle.proto.SubjectKeyRevocation;
 import com.google.protobuf.Descriptors.Descriptor;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -95,6 +99,23 @@ public final class LifecycleSchemaHashes {
     /** Schema hash for {@link BiasMonitoringEvent}. AI Act Article 15 (Accuracy & Robustness). */
     public static final byte[] BIAS_MONITORING =
             computeForMessage(BiasMonitoringEvent.getDescriptor());
+
+    // --- CARVETRACE.ARTICLE_12_3.RETENTION lifecycle events ---
+
+    /** Schema hash for {@link RetentionPolicyDeclaration}. AI Act 12.3 policy declaration. */
+    public static final byte[] RETENTION_POLICY_DECLARATION =
+            computeForMessage(RetentionPolicyDeclaration.getDescriptor());
+
+    /** Schema hash for {@link RetentionEnforcement}. AI Act 12.3 enforcement action batch. */
+    public static final byte[] RETENTION_ENFORCEMENT =
+            computeForMessage(RetentionEnforcement.getDescriptor());
+
+    /** Schema hash for {@link RetentionProof}. Proof event was present until retention limit. */
+    public static final byte[] RETENTION_PROOF = computeForMessage(RetentionProof.getDescriptor());
+
+    /** Schema hash for {@link SubjectKeyRevocation}. GDPR Article 17 crypto-shredding. */
+    public static final byte[] SUBJECT_KEY_REVOCATION =
+            computeForMessage(SubjectKeyRevocation.getDescriptor());
 
     private LifecycleSchemaHashes() {}
 

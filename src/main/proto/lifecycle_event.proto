@@ -359,3 +359,74 @@ message ExternalTimeAnchor {
     int64  anchored_hlc        = 4;  // HLC at anchor time
     reserved 100 to 127;
 }
+
+// =====================================================================
+// CARVETRACE.ARTICLE_12_3.RETENTION — retention lifecycle events
+// =====================================================================
+// Together these 4 messages enforce AI Act Article 12.3 :
+//   "The logs shall be kept for a period that is appropriate in light of
+//    the intended purpose of the high-risk AI system... at least six
+//    months, unless otherwise provided in applicable Union or national
+//    law."
+
+// Cryptographic declaration of the retention policy in effect for this
+// producer. Emitted at startup and at every modification.
+message RetentionPolicyDeclaration {
+    int64  effective_from_hlc                    = 1;
+    string default_retention_duration            = 2;   // ISO 8601, e.g. "P180D"
+    map<string, string> per_event_type_retention = 3;   // event_type → ISO 8601
+    string strategy                              = 4;   // "ARCHIVE" | "CRYPTO_SHRED" | "DELETE"
+    string legal_basis                           = 5;
+    string declared_by_operator                  = 6;
+    bytes  declared_by_signature                 = 7;
+    reserved 100 to 127;
+}
+
+// One batch of retention enforcement (archive / shred / delete).
+message RetentionEnforcement {
+    int64  enforced_at_hlc                       = 1;
+    string strategy_applied                      = 2;
+    int64  events_processed_from_hlc             = 3;
+    int64  events_processed_to_hlc               = 4;
+    int32  events_count                          = 5;
+    map<string, int32> count_per_event_type      = 6;
+    repeated bytes revoked_subject_keys          = 7;   // CRYPTO_SHRED batch
+    string archive_segment_id                    = 8;   // ARCHIVE strategy
+    bytes  archive_segment_hash                  = 9;
+    string archive_location_uri                  = 10;
+    repeated bytes deleted_event_hashes          = 11;  // DELETE strategy
+    bytes  retention_policy_event_hash           = 12;
+    reserved 100 to 127;
+}
+
+// Proof one event was present + signed up to its retention limit.
+message RetentionProof {
+    int64  proof_generated_at_hlc                = 1;
+    bytes  event_hash                            = 2;
+    int64  event_hlc                             = 3;
+    string event_type                            = 4;
+    int64  retained_from_hlc                     = 5;
+    int64  retained_until_hlc                    = 6;
+    string retention_duration                    = 7;   // ISO 8601
+    bytes  chain_root_at_proof                   = 8;
+    repeated bytes inclusion_path                = 9;   // sibling-only Merkle path
+    int64  leaf_index                            = 10;
+    bytes  first_anchor_during_retention         = 11;  // DER TSA bytes
+    bytes  last_anchor_during_retention          = 12;
+    bytes  attestation_signature                 = 13;
+    bytes  producer_key_fingerprint              = 14;
+    reserved 100 to 127;
+}
+
+// GDPR Article 17 right-to-be-forgotten via crypto-shredding.
+message SubjectKeyRevocation {
+    int64  revoked_at_hlc                        = 1;
+    bytes  subject_key_fingerprint               = 2;
+    string subject_pseudonym                     = 3;
+    string revocation_reason                     = 4;   // "GDPR_ARTICLE_17" | ...
+    string legal_basis                           = 5;
+    bytes  evidence_of_request_hash              = 6;
+    repeated bytes affected_event_hashes         = 7;
+    bytes  revoked_by_signature                  = 8;
+    reserved 100 to 127;
+}
