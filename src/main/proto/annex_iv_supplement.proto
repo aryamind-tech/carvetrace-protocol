@@ -73,6 +73,14 @@ message AnnexIvAuditTrailSupplement {
   // Section 6 — Inference statistics
   InferenceStatistics inference_stats      = 21;
 
+  // Section 7 — Biometric matching statistics (Article 12.4 ; populated only when
+  // BiometricMatchEvent emissions occurred during the period).
+  BiometricMatchStatistics biometric_stats = 25;
+
+  // Section 8 — Operator activity (Article 12.2(a) ; populated only when AiSessionStarted
+  // events carrying OperatorIdentity occurred during the period).
+  OperatorActivityStatistics operator_stats = 26;
+
   // External anchors covering the chain head over the period
   repeated com.carvetrace.proto.report.TsaAnchor tsa_anchors = 22;
 
@@ -165,4 +173,38 @@ message InferenceStatistics {
   // low-confidence threshold ; the threshold itself is operator policy
   // and not pinned here.
   int32  low_confidence_count      = 5;
+}
+
+// CARVETRACE.UI.PROD_GRADE_ESSENTIAL — closes Prompt 07 + 08 deferrals.
+// Both stats are populated by the supplement builder when the chain
+// contains BiometricMatchEvent / AiSessionStarted with OperatorIdentity
+// in the period ; absent (default-zero) when no such events occurred.
+
+message BiometricMatchStatistics {
+  int64  total_matches                  = 1;
+  // outcome label → count (MATCH_FOUND / NO_MATCH / AMBIGUOUS / ERROR)
+  map<string, int64> matches_by_outcome = 2;
+  // modality label → count (face / fingerprint / iris / voice / gait)
+  map<string, int64> matches_by_modality = 3;
+  int64  matches_with_oversight         = 4;   // referenced HumanOversightEvent
+  int64  real_time_in_public_count      = 5;   // Article 5 flag set
+  // reference_database_id → count
+  map<string, int64> matches_by_reference_database = 6;
+  // Distinct lowercase-hex model_version_hash values observed.
+  repeated string distinct_matcher_model_hashes = 7;
+}
+
+message OperatorActivityStatistics {
+  int64  total_sessions                       = 1;
+  int64  sessions_with_identified_operator    = 2;
+  int64  sessions_without_identified_operator = 3;
+  // operator type → count (HUMAN_INDIVIDUAL / DEPARTMENT / AUTOMATED_SYSTEM / EXTERNAL_AUDITOR)
+  map<string, int64> sessions_by_operator_type = 4;
+  // operator_pseudonym (64-hex) → count
+  map<string, int64> sessions_by_operator_pseudonym = 5;
+  int64  total_handovers                      = 6;
+  // handover reason → count (shift_change / escalation / delegation)
+  map<string, int64> handovers_by_reason       = 7;
+  // 0.0 .. 100.0 — coverage of Article 12.2(a) operator identification
+  double identification_coverage_percent      = 8;
 }
