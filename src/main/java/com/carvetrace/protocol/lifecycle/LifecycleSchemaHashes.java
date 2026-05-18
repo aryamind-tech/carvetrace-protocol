@@ -27,6 +27,7 @@ import com.carvetrace.protocol.lifecycle.proto.NodeCertRotated;
 import com.carvetrace.protocol.lifecycle.proto.NodeTrustEstablished;
 import com.carvetrace.protocol.lifecycle.proto.NodeTrustRevoked;
 import com.carvetrace.protocol.lifecycle.proto.ProducerRegistered;
+import com.carvetrace.protocol.lifecycle.proto.ReportEmittedEvent;
 import com.carvetrace.protocol.lifecycle.proto.RetentionEnforcement;
 import com.carvetrace.protocol.lifecycle.proto.RetentionPolicyDeclaration;
 import com.carvetrace.protocol.lifecycle.proto.RetentionProof;
@@ -121,6 +122,12 @@ public final class LifecycleSchemaHashes {
     /** Schema hash for {@link SubjectKeyRevocation}. GDPR Article 17 crypto-shredding. */
     public static final byte[] SUBJECT_KEY_REVOCATION =
             computeForMessage(SubjectKeyRevocation.getDescriptor());
+
+    // --- CARVETRACE.UI.PROD_GRADE_ESSENTIAL — report-emission tracking ---
+
+    /** Schema hash for {@link ReportEmittedEvent}. Chain trace of every generated report. */
+    public static final byte[] REPORT_EMITTED =
+            computeForMessage(ReportEmittedEvent.getDescriptor());
 
     private LifecycleSchemaHashes() {}
 

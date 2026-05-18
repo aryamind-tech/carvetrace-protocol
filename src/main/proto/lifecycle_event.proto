@@ -430,3 +430,47 @@ message SubjectKeyRevocation {
     bytes  revoked_by_signature                  = 8;
     reserved 100 to 127;
 }
+
+
+// =====================================================================
+// CARVETRACE.UI.PROD_GRADE_ESSENTIAL — report-emission tracking
+// =====================================================================
+//
+// Emitted by every report-generating subcommand (ai-act-report,
+// tamper-report, retention proof, spotlight, article-12-audit) after
+// the rendered report is written to filesystem. Records a chain trace
+// so /reports/history can be derived from the chain (cross-session
+// authoritative) rather than only the in-memory ReportJobService.
+//
+// Fields :
+//
+// - report_type : canonical type label ("annex-iv-supplement",
+//   "tamper-report", "retention-proof", "spotlight-proof",
+//   "article-12-coverage", "canonical-report", "evidence-package").
+// - report_canonical_hash : SHA-256 of the canonical bytes of the
+//   report (the input to the producer's signature). 32 bytes.
+// - report_filesystem_path : operator-supplied --output path. Plain
+//   string ; the chain doesn't gate access, but operators have a
+//   permanent record of where each report landed.
+// - report_format : "pdf" | "html" | "md" | "json" | "proto-binary".
+// - range_from_hlc / range_to_hlc : the period the report covers
+//   (0 when not range-scoped, e.g. spotlight on a single event).
+// - generated_by_operator_pseudonym : 64-char hex SHA-256 (per
+//   OperatorPseudonymizer convention) ; empty when no operator
+//   context (CLI invocation without auth).
+// - tsa_anchored : whether the report embeds a fresh TSA anchor.
+//
+// .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+message ReportEmittedEvent {
+    int64  emitted_at_hlc                    = 1;
+    string report_type                       = 2;
+    bytes  report_canonical_hash             = 3;   // 32 bytes
+    string report_filesystem_path            = 4;
+    string report_format                     = 5;
+    int64  range_from_hlc                    = 6;
+    int64  range_to_hlc                      = 7;
+    string generated_by_operator_pseudonym   = 8;
+    bool   tsa_anchored                      = 9;
+    int64  report_size_bytes                 = 10;
+    reserved 100 to 127;
+}

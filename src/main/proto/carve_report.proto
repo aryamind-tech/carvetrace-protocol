@@ -310,3 +310,50 @@ message SpotlightProof {
   // Optional TSA tokens covering chain_root.
   repeated TsaAnchor tsa_anchors = 16;
 }
+
+// =====================================================================
+// CARVETRACE.UI.PROD_GRADE_ESSENTIAL — Article 12 coverage report
+// =====================================================================
+//
+// Signed envelope produced by the on-demand Article 12 audit (F3 in
+// the UI prompt ; `carvetrace ai-act audit-range` in the CLI). Wraps
+// the existing Article12Coverage 7-verdict aggregate with :
+//
+//   - period bounds + producer context + generator pseudonym
+//   - per-article verdict (text + mechanism + sample evidence hashes)
+//   - overall status + counted summary
+//   - Attestation (ECDSA signature, algorithm-agile via VCP Axis 7)
+//   - optional TSA anchors
+//
+// Schema version: "carvetrace.article-12-coverage.v1"
+
+message ArticleVerdict {
+  string article_reference                = 1;   // "12.1" | "12.2a" | "12.2b" | ... | "12.4"
+  string verdict                          = 2;   // "COVERED" | "PARTIAL" | "GAP" | "NOT_APPLICABLE"
+  string mechanism                        = 3;   // human-readable, e.g. "OperatorIdentity in AiSessionEvent"
+  repeated bytes evidence_event_hashes    = 4;   // sample 32-byte event hashes that prove coverage
+  int32  events_count                     = 5;   // count of relevant events in period
+  string recommendation                   = 6;   // when PARTIAL or GAP
+}
+
+message Article12CoverageReport {
+  string schema_version                   = 1;   // "carvetrace.article-12-coverage.v1"
+  int64  generated_at_hlc                 = 2;
+  string generated_at_utc                 = 3;
+
+  int64  period_from_hlc                  = 4;
+  int64  period_to_hlc                    = 5;
+
+  string producer_id                      = 6;
+  bytes  producer_key_fingerprint         = 7;
+  string generated_by_operator_pseudonym  = 8;   // 64-char hex (OperatorPseudonymizer)
+
+  repeated ArticleVerdict article_verdicts = 9;
+
+  string overall_status                   = 10;  // "COVERED" | "PARTIAL" | "GAP"
+  int32  articles_covered_count           = 11;
+  int32  articles_total_count             = 12;
+
+  Attestation attestation                 = 13;
+  repeated TsaAnchor tsa_anchors          = 14;
+}
