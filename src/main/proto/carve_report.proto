@@ -242,12 +242,32 @@ message Methodology {
   int64 time_tolerance_ms = 4;
 }
 
-// One TSA RFC 3161 token covering a snapshot of the chain root.
+// One TSA token covering a snapshot of the chain root. Carries either an
+// RFC 3161 TimeStampToken (tsa_provider = "DigiCert" | "Sectigo" | ...) or
+// an OpenTimestamps partial / Bitcoin-upgraded proof (tsa_provider starts
+// "OpenTimestamps:" — fields 5-9 are populated only for the upgraded form).
 message TsaAnchor {
   int64 anchor_time_hlc = 1;
   bytes chain_head_at_anchor = 2;     // 32-byte chain head at anchor time
-  bytes tsa_token_der = 3;            // RFC 3161 TimeStampToken DER bytes
-  string tsa_provider = 4;            // "DigiCert" | "Sectigo" | "GlobalSign"
+  bytes tsa_token_der = 3;            // RFC 3161 TimeStampToken DER, OR OTS proof bytes
+  string tsa_provider = 4;            // "DigiCert" | "Sectigo" | "GlobalSign" | "OpenTimestamps:<calendar-url>"
+
+  // --- v0.3.x — OpenTimestamps Bitcoin-upgrade extension. All five fields
+  //     are zero / empty for RFC 3161 anchors AND for OpenTimestamps anchors
+  //     whose partial proof has not yet been bundled into a Bitcoin block.
+  //     Verifiers built before v0.3.x ignore unknown fields ; verifiers
+  //     built after MUST surface PENDING_BITCOIN_CONFIRMATION when the
+  //     provider starts "OpenTimestamps:" and btc_block_hash is empty. ---
+  bytes  btc_block_hash         = 5;  // 32-byte big-endian Bitcoin block hash, empty until upgraded
+  int64  btc_block_height       = 6;  // 0 until upgraded
+  int64  btc_block_time_unix    = 7;  // 0 until upgraded ; Bitcoin block header nTime
+  int64  ots_upgraded_at_hlc    = 8;  // 0 until upgraded ; producer-side wall-clock when upgrade landed
+  string ots_upgrade_attempts   = 9;  // free-text honest status :
+                                      //   ""                                — RFC 3161 anchor or pre-v0.3 record
+                                      //   "pending"                         — calendar accepted, not yet in a block
+                                      //   "ok via blockstream+mempool"      — verified, cross-checked
+                                      //   "calendar_unreachable: <err>"     — upgrade attempt failed transiently
+                                      //   "explorer_disagreement: ..."      — explorers disagree, refuse to record
 }
 
 // Producer-signed cryptographic seal of a CanonicalReport.
