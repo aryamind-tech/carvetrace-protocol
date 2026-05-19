@@ -33,7 +33,19 @@ option java_package         = "com.carvetrace.protocol.annex_iv.proto";
 option java_multiple_files  = true;
 option java_outer_classname = "AnnexIvSupplementProto";
 
+// CARVETRACE.V04.REBRAND : DEPRECATED in v0.4. Kept INDEFINITELY for
+// wire-format compatibility with already-signed v0.3 supplements — the
+// schema_version string "carvetrace.annex-iv-supplement.v1" lives
+// inside the bytes a verifier hashes, so touching this message would
+// invalidate every existing signed v0.3 supplement. v0.4 producers emit
+// AiDecisionAuditReport instead (identical field numbers ; new
+// schema_version "carvetrace.ai-decision-audit.v1" ; new optional
+// FrameworkMapping field). v0.4 verifiers parse both message types
+// against the same handler — the byte representation of fields 1-26 is
+// identical between the two messages by design.
 message AnnexIvAuditTrailSupplement {
+  option deprecated = true;
+
   // Header
   string schema_version           = 1;   // "carvetrace.annex-iv-supplement.v1"
   string supplement_id            = 2;   // operator-chosen unique ID
@@ -95,6 +107,83 @@ message AnnexIvAuditTrailSupplement {
   // can confirm "this supplement was generated alongside that report".
   // 32 bytes ; empty when supplement is standalone.
   bytes parent_canonical_hash = 24;
+}
+
+// =====================================================================
+// CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM —
+// AiDecisionAuditReport
+// =====================================================================
+//
+// v0.4 generic-naming replacement for AnnexIvAuditTrailSupplement.
+// Fields 1-26 are BYTE-IDENTICAL to AnnexIvAuditTrailSupplement (same
+// numbers, same types). The only addition is the optional
+// `framework_mapping` field (27) which a producer may set to declare
+// which standards / regulations the audit covers. When
+// `framework_mapping` is unset, the wire bytes of this message and
+// AnnexIvAuditTrailSupplement are byte-identical (verified in
+// AiDecisionAuditReportEquivalenceTest).
+//
+// Schema version contract :
+//   - "carvetrace.annex-iv-supplement.v1"  → legacy v0.3 ; verifiers
+//     accept ; producers MUST NOT emit under v0.4
+//   - "carvetrace.ai-decision-audit.v1"    → v0.4 default
+//
+// Verifiers maintain a SCHEMA_VERSIONS allow-set carrying BOTH strings
+// for the AUDIT report shape (see AnnexIvSupplementVerifier
+// SCHEMA_VERSIONS map in carvetrace-verify).
+message AiDecisionAuditReport {
+  // Header
+  string schema_version           = 1;
+  string supplement_id            = 2;
+  int64  generated_at_hlc         = 3;
+  string generated_at_utc         = 4;
+
+  // Coverage
+  int64  period_from_hlc          = 5;
+  int64  period_to_hlc            = 6;
+  string period_from_utc          = 7;
+  string period_to_utc            = 8;
+
+  // Producer context
+  string producer_id              = 9;
+  string producer_display_name    = 10;
+  string operator_org_id          = 11;
+  int32  producer_shard_id        = 12;
+  bytes  producer_key_fingerprint = 13;
+  string source_name              = 14;
+
+  // Section 1 — System overview
+  repeated ModelRegistrationSummary models_in_period = 15;
+  // Section 2 — Datasets referenced in period
+  repeated DatasetReferenceSummary datasets_in_period = 16;
+  // Section 3 — Risk management observations
+  repeated BiasMonitoringSummary bias_observations    = 17;
+  repeated TamperingObservation  tampering_observations = 18;
+  // Section 4 — Human oversight statistics
+  HumanOversightStatistics oversight_stats = 19;
+  // Section 5 — Audit trail integrity (the core cryptographic proof)
+  AuditTrailIntegrity audit_trail          = 20;
+  // Section 6 — Inference statistics
+  InferenceStatistics inference_stats      = 21;
+
+  // External anchors covering the chain head over the period
+  repeated com.carvetrace.proto.report.TsaAnchor tsa_anchors = 22;
+
+  // Producer-signed attestation (reuses report-side Attestation).
+  com.carvetrace.proto.report.Attestation attestation = 23;
+
+  // Optional binding to a parent CanonicalReport.
+  bytes parent_canonical_hash = 24;
+
+  // Section 7 — Biometric matching statistics (Article 12.4 metadata).
+  BiometricMatchStatistics biometric_stats = 25;
+  // Section 8 — Operator activity statistics (Article 12.2(a) metadata).
+  OperatorActivityStatistics operator_stats = 26;
+
+  // v0.4 NEW — generic framework metadata. Optional ; when unset, this
+  // message is byte-equivalent to AnnexIvAuditTrailSupplement on the
+  // wire (proto3 omits unset singular messages).
+  com.carvetrace.proto.report.FrameworkMapping framework_mapping = 27;
 }
 
 message ModelRegistrationSummary {

@@ -216,6 +216,13 @@ message FieldDiff {
 
 // AI Act Article 12 coverage matrix. STATUS_UNSPECIFIED = no opinion.
 // This is descriptive of what the chain demonstrates, NOT a legal opinion.
+//
+// CARVETRACE.V04.REBRAND : kept verbatim ; still referenced by
+// CanonicalReport.article_12_mapping (field 13) which v0.4 verifiers
+// continue to honour for backward compatibility. New v0.4 reports
+// surface the same data through FrameworkMapping.Article12Mapping
+// inside the new AiEvidenceCoverageReport / AiDecisionAuditReport
+// wrapper messages.
 message Article12Coverage {
   ComplianceStatus article_12_1 = 1;
   ComplianceStatus article_12_2_a = 2;
@@ -231,6 +238,65 @@ message Article12Coverage {
     NOT_OBSERVED = 2;      // No event in the chain demonstrates the requirement
     NOT_APPLICABLE = 3;    // Producer's domain doesn't trigger the requirement
     FAILED = 4;            // Chain demonstrates the requirement is NOT met
+  }
+}
+
+// =====================================================================
+// CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM — FrameworkMapping
+// =====================================================================
+//
+// Generic framework-coverage metadata attached to v0.4 wrapper reports
+// (AiEvidenceCoverageReport, AiDecisionAuditReport). Lets a single
+// signed evidence report declare which regulatory or standards
+// frameworks it provides coverage for, without binding the product to
+// any one of them.
+//
+// Article 12 / Annex IV are preserved as ONE mapping among many ; new
+// mappings (NIST AI RMF, ISO/IEC 42001, prEN ISO/IEC 24970) can be
+// populated by the same builder. Each sub-message is independently
+// optional ; verifiers MUST tolerate empty / unset sub-messages.
+//
+// Wire-level stability : new field numbers, never reused.
+
+message FrameworkMapping {
+  // EU AI Act Article 12 + Annex IV coverage assertion.
+  Article12Mapping eu_ai_act     = 1;
+  // NIST AI Risk Management Framework function coverage.
+  NistAiRmfMapping nist_ai_rmf   = 2;
+  // ISO/IEC 42001 AI management-system clause coverage.
+  Iso42001Mapping  iso_42001     = 3;
+  // prEN ISO/IEC 24970 AI system logging clauses (reserved ; the
+  // standard is in DIS ballot at the time of v0.4 ; sub-message
+  // shape may grow once the final clauses publish).
+  Iso24970Mapping  iso_24970     = 4;
+
+  message Article12Mapping {
+    // E.g. ["12.1", "12.2(a)", "12.2(c)", "12.3", "12.4"]. The
+    // subsections the producer's chain demonstrably covers in this
+    // report's period. NOT a legal opinion — a descriptive statement
+    // of "events of these shapes were emitted".
+    repeated string subsections_covered = 1;
+    // Per-subsection event counts. Same ordering as
+    // subsections_covered. Empty = unknown.
+    repeated int32  events_per_subsection = 2;
+  }
+
+  message NistAiRmfMapping {
+    // E.g. ["GOVERN", "MAP", "MEASURE", "MANAGE"]. The NIST AI RMF
+    // functions this evidence demonstrates coverage of.
+    repeated string functions_covered = 1;
+  }
+
+  message Iso42001Mapping {
+    // E.g. ["6.1.2", "7.4", "8.1"]. ISO/IEC 42001 clause references.
+    repeated string clauses_covered = 1;
+  }
+
+  message Iso24970Mapping {
+    // Reserved for v0.4.x once prEN ISO/IEC 24970 publishes its final
+    // clause numbering. v0.4 verifiers SHOULD parse but not fail when
+    // this sub-message is empty.
+    repeated string clauses_covered = 1;
   }
 }
 
@@ -356,7 +422,19 @@ message ArticleVerdict {
   string recommendation                   = 6;   // when PARTIAL or GAP
 }
 
+// CARVETRACE.V04.REBRAND : DEPRECATED in v0.4. Kept INDEFINITELY for
+// wire-format compatibility with already-signed v0.3 reports — the
+// schema_version string "carvetrace.article-12-coverage.v1" lives
+// inside the bytes a verifier hashes, so touching this message would
+// invalidate every existing signed v0.3 coverage report. v0.4 producers
+// emit AiEvidenceCoverageReport instead (identical field numbers ; new
+// schema_version "carvetrace.ai-evidence-coverage.v1" ; new optional
+// FrameworkMapping field). v0.4 verifiers parse both message types
+// against the same handler — the byte representation of fields 1-14 is
+// identical between the two messages by design.
 message Article12CoverageReport {
+  option deprecated = true;
+
   string schema_version                   = 1;   // "carvetrace.article-12-coverage.v1"
   int64  generated_at_hlc                 = 2;
   string generated_at_utc                 = 3;
@@ -376,4 +454,54 @@ message Article12CoverageReport {
 
   Attestation attestation                 = 13;
   repeated TsaAnchor tsa_anchors          = 14;
+}
+
+// =====================================================================
+// CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM —
+// AiEvidenceCoverageReport
+// =====================================================================
+//
+// v0.4 generic-naming replacement for Article12CoverageReport. Fields
+// 1-14 are BYTE-IDENTICAL to Article12CoverageReport (same numbers,
+// same types) so serializing an instance of one and deserializing as
+// the other is a no-op for the shared range. The only new addition is
+// the optional `framework_mapping` field (15) which a producer may set
+// to declare which standards / regulations the report covers. When
+// `framework_mapping` is unset, the wire bytes of this message and
+// Article12CoverageReport are byte-identical (verified in
+// AiEvidenceCoverageReportEquivalenceTest).
+//
+// Schema version contract :
+//   - "carvetrace.article-12-coverage.v1"   → legacy v0.3 ; verifiers
+//     accept ; producers MUST NOT emit under v0.4
+//   - "carvetrace.ai-evidence-coverage.v1"  → v0.4 default
+//
+// Verifiers maintain a SCHEMA_VERSIONS allow-set carrying BOTH strings
+// for the COVERAGE report shape (see Article12CoverageReportVerifier
+// SCHEMA_VERSIONS map in carvetrace-verify).
+message AiEvidenceCoverageReport {
+  string schema_version                   = 1;
+  int64  generated_at_hlc                 = 2;
+  string generated_at_utc                 = 3;
+
+  int64  period_from_hlc                  = 4;
+  int64  period_to_hlc                    = 5;
+
+  string producer_id                      = 6;
+  bytes  producer_key_fingerprint         = 7;
+  string generated_by_operator_pseudonym  = 8;
+
+  repeated ArticleVerdict article_verdicts = 9;
+
+  string overall_status                   = 10;
+  int32  articles_covered_count           = 11;
+  int32  articles_total_count             = 12;
+
+  Attestation attestation                 = 13;
+  repeated TsaAnchor tsa_anchors          = 14;
+
+  // v0.4 NEW — generic framework metadata. Optional ; when unset, this
+  // message is byte-equivalent to Article12CoverageReport on the wire
+  // (proto3 omits unset singular messages).
+  FrameworkMapping framework_mapping       = 15;
 }
