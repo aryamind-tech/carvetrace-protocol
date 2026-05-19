@@ -28,42 +28,36 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import org.junit.jupiter.api.Test;
 
 /**
- * CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM — Phase 1.4 round-trip
- * byte-equivalence test.
+ * CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM — Phase 1.4 round-trip byte-equivalence test.
  *
- * <p>The rebrand introduces two new wrapper messages —
- * {@link AiEvidenceCoverageReport} and {@link AiDecisionAuditReport} —
- * that share field numbers 1..N with their legacy counterparts
- * ({@link Article12CoverageReport} / {@link AnnexIvAuditTrailSupplement}).
- * Proto3 wire format is field-number-keyed, not name-keyed : a producer
- * emitting bytes under the new message name and a verifier parsing those
- * bytes under the old message name MUST agree on every field, and the
+ * <p>The rebrand introduces two new wrapper messages — {@link AiEvidenceCoverageReport} and {@link
+ * AiDecisionAuditReport} — that share field numbers 1..N with their legacy counterparts ({@link
+ * Article12CoverageReport} / {@link AnnexIvAuditTrailSupplement}). Proto3 wire format is
+ * field-number-keyed, not name-keyed : a producer emitting bytes under the new message name and a
+ * verifier parsing those bytes under the old message name MUST agree on every field, and the
  * round-trip re-serialization MUST produce byte-identical output.
  *
- * <p>This is the load-bearing test that proves the rebrand preserves
- * wire-format compatibility with every already-signed v0.3 report. If
- * any assertion here fails, the rebrand is unsafe and signed v0.3
- * reports will fail verification under v0.4 verifiers.
+ * <p>This is the load-bearing test that proves the rebrand preserves wire-format compatibility with
+ * every already-signed v0.3 report. If any assertion here fails, the rebrand is unsafe and signed
+ * v0.3 reports will fail verification under v0.4 verifiers.
  *
- * <p>The optional {@code framework_mapping} field (new in v0.4) is left
- * unset in these tests : when set it would surface as an unknown field
- * on the legacy parse and break the byte-identical round-trip — that
- * is the intended forward-compat behaviour, covered by a separate test
- * below.
+ * <p>The optional {@code framework_mapping} field (new in v0.4) is left unset in these tests : when
+ * set it would surface as an unknown field on the legacy parse and break the byte-identical
+ * round-trip — that is the intended forward-compat behaviour, covered by a separate test below.
  */
 class RebrandWireEquivalenceTest {
 
     // ---- COVERAGE shape (Article12CoverageReport ↔ AiEvidenceCoverageReport) ----
 
     @Test
-    void aiEvidenceCoverageReport_with_no_framework_mapping_is_byte_identical_to_article12CoverageReport()
-            throws InvalidProtocolBufferException {
+    void
+            aiEvidenceCoverageReport_with_no_framework_mapping_is_byte_identical_to_article12CoverageReport()
+                    throws InvalidProtocolBufferException {
         AiEvidenceCoverageReport newReport = sampleCoverageNewShape().build();
         byte[] newBytes = newReport.toByteArray();
 
         // Parse the v0.4 bytes as the legacy v0.3 message.
-        Article12CoverageReport legacyParsed =
-                Article12CoverageReport.parseFrom(newBytes);
+        Article12CoverageReport legacyParsed = Article12CoverageReport.parseFrom(newBytes);
 
         // Every shared field round-trips perfectly.
         assertThat(legacyParsed.getSchemaVersion()).isEqualTo(newReport.getSchemaVersion());
@@ -81,7 +75,8 @@ class RebrandWireEquivalenceTest {
         assertThat(legacyParsed.getOverallStatus()).isEqualTo(newReport.getOverallStatus());
         assertThat(legacyParsed.getArticlesCoveredCount())
                 .isEqualTo(newReport.getArticlesCoveredCount());
-        assertThat(legacyParsed.getArticlesTotalCount()).isEqualTo(newReport.getArticlesTotalCount());
+        assertThat(legacyParsed.getArticlesTotalCount())
+                .isEqualTo(newReport.getArticlesTotalCount());
         assertThat(legacyParsed.getAttestation()).isEqualTo(newReport.getAttestation());
         assertThat(legacyParsed.getTsaAnchorsList()).isEqualTo(newReport.getTsaAnchorsList());
 
@@ -100,8 +95,7 @@ class RebrandWireEquivalenceTest {
         Article12CoverageReport legacy = sampleCoverageLegacyShape().build();
         byte[] legacyBytes = legacy.toByteArray();
 
-        AiEvidenceCoverageReport newParsed =
-                AiEvidenceCoverageReport.parseFrom(legacyBytes);
+        AiEvidenceCoverageReport newParsed = AiEvidenceCoverageReport.parseFrom(legacyBytes);
 
         // Shared fields land.
         assertThat(newParsed.getSchemaVersion()).isEqualTo(legacy.getSchemaVersion());
@@ -116,28 +110,30 @@ class RebrandWireEquivalenceTest {
     }
 
     @Test
-    void v04_framework_mapping_is_visible_to_v04_parsers_only() throws InvalidProtocolBufferException {
+    void v04_framework_mapping_is_visible_to_v04_parsers_only()
+            throws InvalidProtocolBufferException {
         // A v0.4 producer sets framework_mapping ; a v0.3 verifier parsing
         // the same bytes against Article12CoverageReport drops the field as
         // unknown. We assert the v0.4-aware parse sees it, AND that the
         // shared field bytes still match a v0.3-style equivalent.
-        AiEvidenceCoverageReport newReport = sampleCoverageNewShape()
-                .setFrameworkMapping(
-                        FrameworkMapping.newBuilder()
-                                .setEuAiAct(
-                                        FrameworkMapping.Article12Mapping.newBuilder()
-                                                .addSubsectionsCovered("12.1")
-                                                .addSubsectionsCovered("12.2(a)")
-                                                .addEventsPerSubsection(42)
-                                                .addEventsPerSubsection(17)
-                                                .build())
-                                .setNistAiRmf(
-                                        FrameworkMapping.NistAiRmfMapping.newBuilder()
-                                                .addFunctionsCovered("MAP")
-                                                .addFunctionsCovered("MEASURE")
-                                                .build())
-                                .build())
-                .build();
+        AiEvidenceCoverageReport newReport =
+                sampleCoverageNewShape()
+                        .setFrameworkMapping(
+                                FrameworkMapping.newBuilder()
+                                        .setEuAiAct(
+                                                FrameworkMapping.Article12Mapping.newBuilder()
+                                                        .addSubsectionsCovered("12.1")
+                                                        .addSubsectionsCovered("12.2(a)")
+                                                        .addEventsPerSubsection(42)
+                                                        .addEventsPerSubsection(17)
+                                                        .build())
+                                        .setNistAiRmf(
+                                                FrameworkMapping.NistAiRmfMapping.newBuilder()
+                                                        .addFunctionsCovered("MAP")
+                                                        .addFunctionsCovered("MEASURE")
+                                                        .build())
+                                        .build())
+                        .build();
         byte[] newBytes = newReport.toByteArray();
 
         AiEvidenceCoverageReport reparsed = AiEvidenceCoverageReport.parseFrom(newBytes);
@@ -173,8 +169,9 @@ class RebrandWireEquivalenceTest {
         //     byte-identical to the v0.4 input.
         byte[] legacyReserialised = legacyParsed.toByteArray();
         assertThat(legacyReserialised)
-                .as("legacy parser re-serialisation MUST be byte-identical to v0.4 bytes "
-                        + "(this is what makes cross-version signature verification work)")
+                .as(
+                        "legacy parser re-serialisation MUST be byte-identical to v0.4 bytes "
+                                + "(this is what makes cross-version signature verification work)")
                 .isEqualTo(newBytes);
 
         // (3) SHA-256 of the round-tripped bytes equals the v0.4 SHA-256 —
@@ -183,8 +180,9 @@ class RebrandWireEquivalenceTest {
         byte[] v04Sha = sha256(newBytes);
         byte[] legacySha = sha256(legacyReserialised);
         assertThat(legacySha)
-                .as("canonical hash MUST survive cross-version parse — this is the "
-                        + "load-bearing guarantee for v0.3 verifier on v0.4 report")
+                .as(
+                        "canonical hash MUST survive cross-version parse — this is the "
+                                + "load-bearing guarantee for v0.3 verifier on v0.4 report")
                 .isEqualTo(v04Sha);
     }
 
@@ -204,8 +202,7 @@ class RebrandWireEquivalenceTest {
         AiDecisionAuditReport newReport = sampleAuditNewShape().build();
         byte[] newBytes = newReport.toByteArray();
 
-        AnnexIvAuditTrailSupplement legacyParsed =
-                AnnexIvAuditTrailSupplement.parseFrom(newBytes);
+        AnnexIvAuditTrailSupplement legacyParsed = AnnexIvAuditTrailSupplement.parseFrom(newBytes);
 
         // Every shared field round-trips perfectly.
         assertThat(legacyParsed.getSchemaVersion()).isEqualTo(newReport.getSchemaVersion());
@@ -215,12 +212,14 @@ class RebrandWireEquivalenceTest {
         assertThat(legacyParsed.getProducerId()).isEqualTo(newReport.getProducerId());
         assertThat(legacyParsed.getProducerKeyFingerprint())
                 .isEqualTo(newReport.getProducerKeyFingerprint());
-        assertThat(legacyParsed.getModelsInPeriodList()).isEqualTo(newReport.getModelsInPeriodList());
+        assertThat(legacyParsed.getModelsInPeriodList())
+                .isEqualTo(newReport.getModelsInPeriodList());
         assertThat(legacyParsed.getOversightStats()).isEqualTo(newReport.getOversightStats());
         assertThat(legacyParsed.getAuditTrail()).isEqualTo(newReport.getAuditTrail());
         assertThat(legacyParsed.getInferenceStats()).isEqualTo(newReport.getInferenceStats());
         assertThat(legacyParsed.getAttestation()).isEqualTo(newReport.getAttestation());
-        assertThat(legacyParsed.getParentCanonicalHash()).isEqualTo(newReport.getParentCanonicalHash());
+        assertThat(legacyParsed.getParentCanonicalHash())
+                .isEqualTo(newReport.getParentCanonicalHash());
         assertThat(legacyParsed.getBiometricStats()).isEqualTo(newReport.getBiometricStats());
         assertThat(legacyParsed.getOperatorStats()).isEqualTo(newReport.getOperatorStats());
 
@@ -294,7 +293,8 @@ class RebrandWireEquivalenceTest {
                                 .addEvidenceEventHashes(
                                         ByteString.copyFrom(fillBytes(32, (byte) 0x02)))
                                 .setEventsCount(4)
-                                .setRecommendation("Enable operator identification on remaining sessions")
+                                .setRecommendation(
+                                        "Enable operator identification on remaining sessions")
                                 .build())
                 .setOverallStatus("PARTIAL")
                 .setArticlesCoveredCount(6)
@@ -371,8 +371,7 @@ class RebrandWireEquivalenceTest {
                         .setSupplementId("acme-payments-2026-Q1")
                         .setGeneratedAtHlc(1_712_000_000_000L)
                         .setProducerId("acme-payments")
-                        .setProducerKeyFingerprint(
-                                ByteString.copyFrom(fillBytes(32, (byte) 0xAA)))
+                        .setProducerKeyFingerprint(ByteString.copyFrom(fillBytes(32, (byte) 0xAA)))
                         .setAttestation(sampleAttestation());
         return b;
     }
