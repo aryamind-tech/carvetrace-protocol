@@ -15,9 +15,12 @@
  */
 package com.carvetrace.protocol.lifecycle;
 
+import com.carvetrace.protocol.ai.proto.AiInferenceEvent;
 import com.carvetrace.protocol.ai.proto.BiasMonitoringEvent;
 import com.carvetrace.protocol.ai.proto.BiometricMatchEvent;
 import com.carvetrace.protocol.ai.proto.DatasetReferenceEvent;
+import com.carvetrace.protocol.ai.proto.HumanOversightEvent;
+import com.carvetrace.protocol.evidence_ai.proto.InferenceEvent;
 import com.carvetrace.protocol.evidence_ai.proto.ModelRegistrationEvent;
 import com.carvetrace.protocol.lifecycle.proto.AggregationPartial;
 import com.carvetrace.protocol.lifecycle.proto.ConsumerError;
@@ -105,6 +108,26 @@ public final class LifecycleSchemaHashes {
     /** Schema hash for {@link BiometricMatchEvent}. AI Act Article 12.2(c) + 12.4. */
     public static final byte[] BIOMETRIC_MATCH =
             computeForMessage(BiometricMatchEvent.getDescriptor());
+
+    // --- CARVETRACE.V04.RICH_REPORTS Phase 1 — first-class decoder schema hashes ---
+    // Three additional AI event types decoded by the v0.4 rich-reports PayloadDecoderService.
+    // Same canonical-bytes convention as the lifecycle hashes above ; additive only.
+
+    /** Schema hash for {@link AiInferenceEvent}. v0.4 rich-reports first-class decoder target. */
+    public static final byte[] AI_INFERENCE = computeForMessage(AiInferenceEvent.getDescriptor());
+
+    /**
+     * Schema hash for {@link HumanOversightEvent}. v0.4 rich-reports first-class decoder target.
+     */
+    public static final byte[] HUMAN_OVERSIGHT =
+            computeForMessage(HumanOversightEvent.getDescriptor());
+
+    /**
+     * Schema hash for {@link InferenceEvent} (the slim Annex-IV variant in evidence_ai.proto,
+     * distinct from {@link AiInferenceEvent} in ai_event.proto). v0.4 rich-reports first-class
+     * decoder target — see RECON Q3 / operator decision : two distinct decoders.
+     */
+    public static final byte[] INFERENCE = computeForMessage(InferenceEvent.getDescriptor());
 
     // --- CARVETRACE.ARTICLE_12_3.RETENTION lifecycle events ---
 
