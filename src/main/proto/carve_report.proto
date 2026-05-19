@@ -334,6 +334,33 @@ message TsaAnchor {
                                       //   "ok via blockstream+mempool"      — verified, cross-checked
                                       //   "calendar_unreachable: <err>"     — upgrade attempt failed transiently
                                       //   "explorer_disagreement: ..."      — explorers disagree, refuse to record
+
+  // --- CARVETRACE.V04.TSA_CADENCE_REFACTOR Phase 2 — chain_seq range that
+  //     this anchor covers, populated by TsaScheduler (RFC 3161) and
+  //     OtsUpgradeScheduler (OpenTimestamps) in the
+  //     carvetrace-sdk-spring-boot-starter v0.4 timestamping pipeline.
+  //
+  //     Wire compatibility : these fields are additive. Legacy v0.3
+  //     anchors emitted without them parse with proto3 defaults (0/0). The
+  //     read-side coverage utility (TsaAnchorCoverage in carvetrace-verify)
+  //     treats the 0/0 case as "implicit full coverage" (the chain head at
+  //     anchoring time), so legacy anchors continue to score 1.0 under
+  //     v0.4 verifiers.
+  //
+  //     For new v0.4 anchors the documented continuity convention is :
+  //         covers_chain_seq_from = max(0, previous_anchor.covers_chain_seq_to + 1)
+  //         covers_chain_seq_to   = chain_seq of the anchored chain head
+  //     The starter's TsaScheduler enforces this convention ; the OTS
+  //     scheduler falls back to -1L for both bounds when no chain_seq
+  //     supplier is wired (legacy semantics).
+  //
+  //     History note : this commit restores the proto modification that
+  //     was lost between ef6907f9 (added the test file) and the
+  //     pre-commit audit. The .m2-cached jar already contained these
+  //     fields, masking the source/jar divergence until the audit
+  //     surfaced it. ---
+  int64 covers_chain_seq_from  = 10;
+  int64 covers_chain_seq_to    = 11;
 }
 
 // Producer-signed cryptographic seal of a CanonicalReport.
