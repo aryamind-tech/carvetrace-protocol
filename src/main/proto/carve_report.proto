@@ -531,4 +531,214 @@ message AiEvidenceCoverageReport {
   // message is byte-equivalent to Article12CoverageReport on the wire
   // (proto3 omits unset singular messages).
   FrameworkMapping framework_mapping       = 15;
+
+  // --- CARVETRACE.V04.RICH_REPORTS Phase 2 — Layer 2/3/4 additions ---
+  //
+  // All four fields are OPTIONAL and additive. Unset values are byte-
+  // equivalent to a legacy Article12CoverageReport on the wire (proto3
+  // omits unset singular messages and empty strings). A v0.3 verifier
+  // parsing a v0.4 report with any of these set preserves them as
+  // unknown fields and re-serialises byte-identically — load-bearing
+  // for cross-version signature verification (see
+  // RebrandWireEquivalenceTest.v04_rich_report_fields_round_trip_through_legacy_parser).
+
+  // Layer 2 — Operational summary : counts, distributions, oversight
+  // rate, risk indicators. Computed by the builder over the report's
+  // chain_seq range.
+  OperationalSummary  operational_summary  = 16;
+
+  // Layer 3 — Representative decisions sample with decoded consensus-
+  // format content (Actor / Subject / Decision / References / Oversight).
+  // Sample size and sampling strategy are recorded inside the message.
+  RepresentativeSample representative_sample = 17;
+
+  // Privacy mode declared at report generation time : "internal" |
+  // "auditor" | "regulator" | "public". Recorded INSIDE the report so
+  // the auditor can see what was decoded vs redacted.
+  string privacy_mode                       = 18;
+
+  // Layer 1.5 — TSA coverage transparency : anchor count, cadence
+  // declared, coverage_fraction, max gap, safety-net re-anchor flag.
+  TsaCoverage tsa_coverage                  = 19;
+}
+
+// =====================================================================
+// CARVETRACE.V04.RICH_REPORTS Phase 2 — Layer 2/3/4 sub-messages
+// =====================================================================
+//
+// Shared by AiEvidenceCoverageReport (carve_report.proto) and
+// AiDecisionAuditReport (annex_iv_supplement.proto, imports this file).
+// Wire-level stability : field numbers are frozen ; add new fields
+// with new numbers ; never reuse or renumber.
+//
+// Privacy posture : these messages NEVER carry raw PII. The Subject
+// message's `pseudonymized_id` is HMAC-derived customer-side via the
+// Pseudonymizer before being placed here. The Decision and References
+// messages carry hashes / labels only.
+
+message TsaCoverage {
+  // Number of RFC 3161 + OpenTimestamps anchors covering this report's
+  // chain_seq range. Aggregated by the builder via
+  // anchorStore.anchorsForRange(fromSeq, toSeq).
+  int32 anchor_count = 1;
+
+  // Configured TSA cadence at report generation time : "hourly" |
+  // "daily" | "weekly" | "on_report_only". Sourced from the
+  // carvetrace.tsa.cadence operator setting (CARVETRACE.V04.TSA_CADENCE).
+  string cadence = 2;
+
+  // Fraction of the report's chain_seq range covered by at least one
+  // TSA anchor. 1.0 for healthy deployments ; < 1.0 indicates a gap
+  // the operator should investigate (likely TSA outage / config drift).
+  double coverage_fraction = 3;
+
+  // Wall-clock duration (milliseconds) between the OLDEST event in the
+  // report and the FIRST TSA anchor that covers it. Bounded by `cadence`
+  // in normal operation : a "daily" cadence + healthy TSA keeps this
+  // < 86_400_000 (24h). int64 millis follows the existing convention in
+  // this proto (anchor_time_hlc / btc_block_time_unix / etc. are all
+  // plain int64) — avoids a new google.protobuf well-known-types
+  // dependency for one field.
+  int64 max_event_to_first_anchor_gap_millis = 4;
+
+  // Whether the builder triggered a safety-net re-anchor at report
+  // generation time (i.e. ensureFreshAnchorForReport produced a new
+  // anchor because the most recent existing anchor was too old). When
+  // true, anchor_count includes the fresh anchor.
+  bool re_anchor_triggered = 5;
+}
+
+message OperationalSummary {
+  // Total events in the report's chain_seq range.
+  int64 total_events = 1;
+
+  // Per-event-type counts. Empty when the chain is empty.
+  message EventTypeCount {
+    string event_type = 1;
+    int64  count      = 2;
+  }
+  repeated EventTypeCount counts_by_event_type = 2;
+
+  // Per-(model_id, model_version) inference event counts. Sourced from
+  // AiInferenceEvent.model_id / model_version inside the period.
+  message ModelDistribution {
+    string model_id      = 1;
+    string model_version = 2;
+    int64  event_count   = 3;
+  }
+  repeated ModelDistribution model_distribution = 3;
+
+  // Per-decision-outcome counts ("approved" / "denied" / "review" /
+  // "escalate" / ... — outcome strings are producer-defined).
+  message DecisionOutcomeDistribution {
+    string outcome = 1;
+    int64  count   = 2;
+  }
+  repeated DecisionOutcomeDistribution outcome_distribution = 4;
+
+  // Fraction of AiInferenceEvents that have a corresponding
+  // HumanOversightEvent referencing them. 0.0 to 1.0. Computed by the
+  // builder via HumanOversightReference scan.
+  double oversight_coverage_rate = 5;
+
+  // Risk indicators surfaced by the builder. Each entry carries up to
+  // 5 sample event hashes for drill-down (hardcoded MAX_SAMPLES in the
+  // builder — RICH_REPORTS Phase 2 Q6 default).
+  message RiskIndicator {
+    // "decisions_without_oversight" | "anomaly_flagged" |
+    // "policy_violation" | producer-defined extension types
+    string indicator_type            = 1;
+    int64  count                     = 2;
+    // Up to 5 event hashes that exemplify the indicator (32 bytes each).
+    repeated bytes sample_event_hashes = 3;
+  }
+  repeated RiskIndicator risk_indicators = 6;
+}
+
+message RepresentativeSample {
+  // Decoded sample decisions. Sample size and selection strategy are
+  // declared below.
+  message SampleDecision {
+    bytes  event_hash    = 1;  // 32-byte canonical event hash
+    int64  chain_seq     = 2;
+    string event_type    = 3;
+    string timestamp_iso = 4;  // ISO-8601 UTC mirror of the event HLC
+
+    // Decoded consensus-format fields, parallel to the Java decoder
+    // records in com.carvetrace.sdk.report.decoder. The Java records
+    // are the in-process API surface ; these proto messages are the
+    // wire form. Builders convert record → proto when assembling.
+    Actor          actor      = 5;
+    Subject        subject    = 6;
+    Decision       decision   = 7;
+    References     references = 8;
+    HumanOversight oversight  = 9;  // optional ; unset when no oversight event referenced this decision
+
+    // Audit pointer : URL pattern at which the full spotlight proof can
+    // be fetched. Empty in v0.4 (no spotlight server today) ; reserved
+    // for v0.5 when a spotlight-server endpoint exists.
+    string spotlight_proof_url = 10;
+  }
+  repeated SampleDecision samples = 1;
+
+  // "most_recent" | "stratified" | "random_seeded". The builder records
+  // which strategy produced the sample so an auditor can replay it
+  // (the "random_seeded" strategy is reproducible from a seed).
+  string sampling_strategy = 2;
+
+  // Number of samples requested. May exceed samples.size() if the
+  // chain is shorter than the requested sample_size.
+  int32 sample_size = 3;
+}
+
+// Consensus-format messages : Actor / Subject / Decision / References /
+// HumanOversight. Match the industry consensus format used by
+// TrueScreen, CertifiedData, and other AI evidence platforms. Parallel
+// to the Java records in com.carvetrace.sdk.report.decoder ; mapping
+// happens at the builder boundary.
+
+message Actor {
+  // "ai_system" | "human" | "hybrid"
+  string type    = 1;
+  string id      = 2;
+  // Model or workflow version that produced the decision.
+  string version = 3;
+}
+
+message Subject {
+  // "applicant" | "patient" | "transaction" | producer-defined
+  string type             = 1;
+  // HMAC-pseudonymized identifier (customer-controlled key). NEVER
+  // raw PII. Empty string is acceptable when the decision had no
+  // identifiable subject.
+  string pseudonymized_id = 2;
+  // Cross-decision correlation identifier (e.g. session ID, case ID).
+  string correlation_id   = 3;
+}
+
+message Decision {
+  string label             = 1;  // event type label
+  string selected_option   = 2;  // outcome chosen ("approved" / "denied" / ...)
+  double confidence        = 3;  // 0.0 to 1.0
+  repeated string reason_codes = 4;
+  // Operator-supplied explainability text. PII MUST be redacted
+  // upstream of this field per privacy mode.
+  string rationale_summary = 5;
+}
+
+message References {
+  // SHA-256 hex of the dataset version used.
+  string dataset_hash        = 1;
+  // SHA-256 hex of the model artifact used.
+  string model_artifact_hash = 2;
+  string policy_version      = 3;
+}
+
+message HumanOversight {
+  // HMAC-pseudonymized reviewer identifier.
+  string reviewer_pseudonym = 1;
+  // "approve" | "override" | "escalate" | "reject"
+  string action             = 2;
+  string rationale          = 3;
+  string timestamp_iso      = 4;  // ISO-8601 UTC mirror of the oversight event HLC
 }

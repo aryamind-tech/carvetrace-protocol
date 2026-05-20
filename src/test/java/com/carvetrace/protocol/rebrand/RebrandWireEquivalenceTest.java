@@ -17,12 +17,19 @@ import com.carvetrace.protocol.annex_iv.proto.AuditTrailIntegrity;
 import com.carvetrace.protocol.annex_iv.proto.HumanOversightStatistics;
 import com.carvetrace.protocol.annex_iv.proto.InferenceStatistics;
 import com.carvetrace.protocol.annex_iv.proto.ModelRegistrationSummary;
+import com.carvetrace.protocol.report.proto.Actor;
 import com.carvetrace.protocol.report.proto.AiEvidenceCoverageReport;
 import com.carvetrace.protocol.report.proto.Article12CoverageReport;
 import com.carvetrace.protocol.report.proto.ArticleVerdict;
 import com.carvetrace.protocol.report.proto.Attestation;
+import com.carvetrace.protocol.report.proto.Decision;
 import com.carvetrace.protocol.report.proto.FrameworkMapping;
+import com.carvetrace.protocol.report.proto.OperationalSummary;
+import com.carvetrace.protocol.report.proto.References;
+import com.carvetrace.protocol.report.proto.RepresentativeSample;
+import com.carvetrace.protocol.report.proto.Subject;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
+import com.carvetrace.protocol.report.proto.TsaCoverage;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
 import org.junit.jupiter.api.Test;
@@ -226,6 +233,202 @@ class RebrandWireEquivalenceTest {
         // Byte-identical re-serialization.
         byte[] legacyReserialized = legacyParsed.toByteArray();
         assertThat(legacyReserialized).isEqualTo(newBytes);
+    }
+
+    @Test
+    void v04_rich_report_fields_round_trip_through_legacy_parser()
+            throws InvalidProtocolBufferException {
+        // CARVETRACE.V04.RICH_REPORTS Phase 2 — same load-bearing invariant as
+        // v04_framework_mapping_is_visible_to_v04_parsers_only, extended to
+        // the four new RICH_REPORTS fields (operational_summary,
+        // representative_sample, privacy_mode, tsa_coverage). A v0.3 verifier
+        // parsing a v0.4 rich report MUST preserve fields 15-19 as unknown
+        // and re-serialise byte-identically, otherwise the signature check
+        // (which covers the bytes including the rich fields) breaks.
+        AiEvidenceCoverageReport richReport =
+                sampleCoverageNewShape()
+                        .setFrameworkMapping(sampleFrameworkMapping())
+                        .setOperationalSummary(sampleOperationalSummary())
+                        .setRepresentativeSample(sampleRepresentativeSample())
+                        .setPrivacyMode("auditor")
+                        .setTsaCoverage(sampleTsaCoverage())
+                        .build();
+        byte[] richBytes = richReport.toByteArray();
+
+        Article12CoverageReport legacyParsed = Article12CoverageReport.parseFrom(richBytes);
+
+        // Shared fields 1-14 land normally.
+        assertThat(legacyParsed.getSchemaVersion()).isEqualTo(richReport.getSchemaVersion());
+        assertThat(legacyParsed.getArticleVerdictsList())
+                .isEqualTo(richReport.getArticleVerdictsList());
+
+        // Fields 15-19 each preserved as unknown fields by the legacy parser.
+        assertThat(legacyParsed.getUnknownFields().hasField(15))
+                .as("legacy parser MUST preserve field 15 (framework_mapping) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(16))
+                .as("legacy parser MUST preserve field 16 (operational_summary) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(17))
+                .as("legacy parser MUST preserve field 17 (representative_sample) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(18))
+                .as("legacy parser MUST preserve field 18 (privacy_mode) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(19))
+                .as("legacy parser MUST preserve field 19 (tsa_coverage) as unknown")
+                .isTrue();
+
+        // Re-serialisation byte-identical AND SHA-256 invariant —
+        // load-bearing for cross-version signature verification.
+        byte[] legacyReserialised = legacyParsed.toByteArray();
+        assertThat(legacyReserialised)
+                .as("legacy parser re-serialisation MUST be byte-identical to v0.4 rich bytes")
+                .isEqualTo(richBytes);
+        assertThat(sha256(legacyReserialised))
+                .as("canonical hash MUST survive v0.4 rich report → legacy parse round trip")
+                .isEqualTo(sha256(richBytes));
+    }
+
+    @Test
+    void v04_rich_audit_fields_round_trip_through_legacy_parser()
+            throws InvalidProtocolBufferException {
+        // Same invariant for the AUDIT shape : AiDecisionAuditReport with
+        // fields 27 + 28-31 set MUST round-trip through
+        // AnnexIvAuditTrailSupplement byte-identically.
+        AiDecisionAuditReport richAudit =
+                sampleAuditNewShape()
+                        .setFrameworkMapping(sampleFrameworkMapping())
+                        .setOperationalSummary(sampleOperationalSummary())
+                        .setRepresentativeSample(sampleRepresentativeSample())
+                        .setPrivacyMode("auditor")
+                        .setTsaCoverage(sampleTsaCoverage())
+                        .build();
+        byte[] richBytes = richAudit.toByteArray();
+
+        AnnexIvAuditTrailSupplement legacyParsed = AnnexIvAuditTrailSupplement.parseFrom(richBytes);
+
+        assertThat(legacyParsed.getSchemaVersion()).isEqualTo(richAudit.getSchemaVersion());
+        assertThat(legacyParsed.getSupplementId()).isEqualTo(richAudit.getSupplementId());
+
+        assertThat(legacyParsed.getUnknownFields().hasField(27))
+                .as("legacy parser MUST preserve field 27 (framework_mapping) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(28))
+                .as("legacy parser MUST preserve field 28 (operational_summary) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(29))
+                .as("legacy parser MUST preserve field 29 (representative_sample) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(30))
+                .as("legacy parser MUST preserve field 30 (privacy_mode) as unknown")
+                .isTrue();
+        assertThat(legacyParsed.getUnknownFields().hasField(31))
+                .as("legacy parser MUST preserve field 31 (tsa_coverage) as unknown")
+                .isTrue();
+
+        byte[] legacyReserialised = legacyParsed.toByteArray();
+        assertThat(legacyReserialised)
+                .as("legacy audit parser re-serialisation MUST be byte-identical to v0.4 bytes")
+                .isEqualTo(richBytes);
+        assertThat(sha256(legacyReserialised))
+                .as("canonical hash MUST survive v0.4 rich audit → legacy parse round trip")
+                .isEqualTo(sha256(richBytes));
+    }
+
+    private static FrameworkMapping sampleFrameworkMapping() {
+        return FrameworkMapping.newBuilder()
+                .setEuAiAct(
+                        FrameworkMapping.Article12Mapping.newBuilder()
+                                .addSubsectionsCovered("12.1")
+                                .addEventsPerSubsection(42)
+                                .build())
+                .build();
+    }
+
+    private static OperationalSummary sampleOperationalSummary() {
+        return OperationalSummary.newBuilder()
+                .setTotalEvents(10_000L)
+                .addCountsByEventType(
+                        OperationalSummary.EventTypeCount.newBuilder()
+                                .setEventType("ai.inference")
+                                .setCount(9_500L)
+                                .build())
+                .addCountsByEventType(
+                        OperationalSummary.EventTypeCount.newBuilder()
+                                .setEventType("human.oversight")
+                                .setCount(500L)
+                                .build())
+                .addModelDistribution(
+                        OperationalSummary.ModelDistribution.newBuilder()
+                                .setModelId("fraud-scorer")
+                                .setModelVersion("3.2.0")
+                                .setEventCount(9_500L)
+                                .build())
+                .addOutcomeDistribution(
+                        OperationalSummary.DecisionOutcomeDistribution.newBuilder()
+                                .setOutcome("approved")
+                                .setCount(8_900L)
+                                .build())
+                .setOversightCoverageRate(0.053)
+                .addRiskIndicators(
+                        OperationalSummary.RiskIndicator.newBuilder()
+                                .setIndicatorType("decisions_without_oversight")
+                                .setCount(9_000L)
+                                .addSampleEventHashes(
+                                        ByteString.copyFrom(fillBytes(32, (byte) 0x0A)))
+                                .build())
+                .build();
+    }
+
+    private static RepresentativeSample sampleRepresentativeSample() {
+        return RepresentativeSample.newBuilder()
+                .setSamplingStrategy("most_recent")
+                .setSampleSize(20)
+                .addSamples(
+                        RepresentativeSample.SampleDecision.newBuilder()
+                                .setEventHash(ByteString.copyFrom(fillBytes(32, (byte) 0x0B)))
+                                .setChainSeq(9_999L)
+                                .setEventType("ai.inference")
+                                .setTimestampIso("2026-05-16T01:19:59Z")
+                                .setActor(
+                                        Actor.newBuilder()
+                                                .setType("ai_system")
+                                                .setId("fraud-scorer")
+                                                .setVersion("3.2.0")
+                                                .build())
+                                .setSubject(
+                                        Subject.newBuilder()
+                                                .setType("transaction")
+                                                .setPseudonymizedId("hmac-" + "f".repeat(58))
+                                                .setCorrelationId("session-42")
+                                                .build())
+                                .setDecision(
+                                        Decision.newBuilder()
+                                                .setLabel("ai.inference")
+                                                .setSelectedOption("approved")
+                                                .setConfidence(0.94)
+                                                .addReasonCodes("R-001")
+                                                .setRationaleSummary("Low risk profile")
+                                                .build())
+                                .setReferences(
+                                        References.newBuilder()
+                                                .setDatasetHash("sha256:" + "a".repeat(64))
+                                                .setModelArtifactHash("sha256:" + "b".repeat(64))
+                                                .setPolicyVersion("policy-v3")
+                                                .build())
+                                .build())
+                .build();
+    }
+
+    private static TsaCoverage sampleTsaCoverage() {
+        return TsaCoverage.newBuilder()
+                .setAnchorCount(30)
+                .setCadence("daily")
+                .setCoverageFraction(1.0)
+                .setMaxEventToFirstAnchorGapMillis(3_600_000L)
+                .setReAnchorTriggered(false)
+                .build();
     }
 
     @Test

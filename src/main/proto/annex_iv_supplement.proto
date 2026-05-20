@@ -184,6 +184,28 @@ message AiDecisionAuditReport {
   // message is byte-equivalent to AnnexIvAuditTrailSupplement on the
   // wire (proto3 omits unset singular messages).
   com.carvetrace.proto.report.FrameworkMapping framework_mapping = 27;
+
+  // --- CARVETRACE.V04.RICH_REPORTS Phase 2 — Layer 2/3/4 additions ---
+  //
+  // All four fields are OPTIONAL and additive. Unset values are byte-
+  // equivalent to a legacy AnnexIvAuditTrailSupplement on the wire
+  // (proto3 omits unset singular messages and empty strings). A v0.3
+  // verifier parsing a v0.4 report with any of these set preserves them
+  // as unknown fields and re-serialises byte-identically — load-bearing
+  // for cross-version signature verification (see
+  // RebrandWireEquivalenceTest.v04_rich_audit_fields_round_trip_through_legacy_parser).
+  //
+  // The four messages are defined in carve_report.proto (shared with
+  // the coverage report).
+
+  // Layer 2 — Operational summary.
+  com.carvetrace.proto.report.OperationalSummary operational_summary = 28;
+  // Layer 3 — Representative decoded decisions.
+  com.carvetrace.proto.report.RepresentativeSample representative_sample = 29;
+  // Privacy mode : "internal" | "auditor" | "regulator" | "public".
+  string privacy_mode = 30;
+  // Layer 1.5 — TSA coverage transparency.
+  com.carvetrace.proto.report.TsaCoverage tsa_coverage = 31;
 }
 
 message ModelRegistrationSummary {
