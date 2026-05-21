@@ -361,6 +361,44 @@ message TsaAnchor {
   //     surfaced it. ---
   int64 covers_chain_seq_from  = 10;
   int64 covers_chain_seq_to    = 11;
+
+  // --- CARVETRACE.SERVICE_MODE TSA hardening (O1) — qualification disclosure.
+  //
+  // ETSI policy OID parsed from the TSA signing cert's certificate-policies
+  // extension at anchor time. Recorded as a string OID (not a bare bool) so
+  // the proof captures WHICH qualification regime was claimed — future-proof
+  // across non-eIDAS schemes (e.g. UK / Swiss) and informative for an auditor
+  // who can cross-check the OID against ETSI / regulator trust lists.
+  //
+  // Semantics :
+  //   ""                           — empty under one of three conditions :
+  //                                    (a) legacy v0.3 / v0.4-pre-O1 anchor,
+  //                                        never inspected for qualification ;
+  //                                    (b) the TSA's cert has no certificate-
+  //                                        policies extension at all ;
+  //                                    (c) the cert has policy OIDs but NONE
+  //                                        match a known qualification family.
+  //                                  Consumer code MUST NOT infer "qualified"
+  //                                  from a non-empty string ; check the
+  //                                  prefix below.
+  //   "0.4.0.194112.1.1"           — eIDAS QTST (qualified electronic time
+  //                                  stamp, ETSI EN 319 422).
+  //   "0.4.0.194112.1.x"           — other ETSI 319 422 family OIDs.
+  //   "<any other OID>"            — non-eIDAS qualification scheme ; consumer
+  //                                  code decides whether to honour.
+  //
+  // is_eidas_qualified is derivable as :
+  //   qualification_oid != "" && qualification_oid.startsWith("0.4.0.194112.")
+  //
+  // Wire compatibility : additive optional field. Legacy v0.3 / pre-O1 anchors
+  // parse with proto3 default (empty string). Adding this field to TsaAnchor
+  // (a report-side / TsaAnchorStore-side metadata message with NO schema_hash
+  // constant) leaves all signed chain events unchanged. The chain-side
+  // ExternalTimeAnchor lifecycle event is intentionally NOT modified — its
+  // schema_hash would otherwise drift and existing chain events would become
+  // decode-orphans. The information is independently re-derivable by any
+  // verifier from the rfc3161_token DER bytes stored on the chain.
+  string qualification_oid = 12;
 }
 
 // Producer-signed cryptographic seal of a CanonicalReport.
