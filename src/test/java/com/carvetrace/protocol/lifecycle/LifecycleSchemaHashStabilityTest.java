@@ -10,33 +10,30 @@ import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 
 /**
- * Schema-hash anti-regression pin for the lifecycle event messages that go into the
- * signed chain. A drift here means events already on customer chains become decode-
- * orphans : the canonical preimage stored the OLD hash, but the verifier loaded with
- * the new proto computes the NEW hash and can no longer decode the payload — chain
- * integrity still holds, but human-readable audit rendering breaks silently.
+ * Schema-hash anti-regression pin for the lifecycle event messages that go into the signed chain. A
+ * drift here means events already on customer chains become decode- orphans : the canonical
+ * preimage stored the OLD hash, but the verifier loaded with the new proto computes the NEW hash
+ * and can no longer decode the payload — chain integrity still holds, but human-readable audit
+ * rendering breaks silently.
  *
- * <p>The constants below are the ground-truth values extracted from a running JVM on
- * 2026-05-21 after the SERVICE_MODE TSA-hardening O1 proto change
- * (qualification_oid added to {@code TsaAnchor} in carve_report.proto — explicitly
- * NOT to {@code ExternalTimeAnchor} in lifecycle_event.proto, exactly to preserve the
- * EXTERNAL_TIME_ANCHOR hash below).
+ * <p>The constants below are the ground-truth values extracted from a running JVM on 2026-05-21
+ * after the SERVICE_MODE TSA-hardening O1 proto change (qualification_oid added to {@code
+ * TsaAnchor} in carve_report.proto — explicitly NOT to {@code ExternalTimeAnchor} in
+ * lifecycle_event.proto, exactly to preserve the EXTERNAL_TIME_ANCHOR hash below).
  *
  * <p>If this test fails after a proto edit, EITHER :
  *
  * <ol>
- *   <li>The edit accidentally touched a message inside lifecycle_event.proto (or
- *       another proto whose descriptor reaches one of these messages) — STOP and
- *       audit which descriptor changed.
- *   <li>The protoc toolchain version changed and its canonical descriptor encoding
- *       differs — STOP, re-validate cross-impl byte-identity (Java↔Python via
- *       {@code carvetrace-sdk-python/tests/test_schema_hash_alignment.py}), then
- *       update both the Java constants here and the Python constants in
- *       {@code carvetrace_sdk/schema_hashes.py}.
+ *   <li>The edit accidentally touched a message inside lifecycle_event.proto (or another proto
+ *       whose descriptor reaches one of these messages) — STOP and audit which descriptor changed.
+ *   <li>The protoc toolchain version changed and its canonical descriptor encoding differs — STOP,
+ *       re-validate cross-impl byte-identity (Java↔Python via {@code
+ *       carvetrace-sdk-python/tests/test_schema_hash_alignment.py}), then update both the Java
+ *       constants here and the Python constants in {@code carvetrace_sdk/schema_hashes.py}.
  * </ol>
  *
- * <p>Silently updating the expected hex without investigating is a recipe for
- * shipping orphan events into customer chains.
+ * <p>Silently updating the expected hex without investigating is a recipe for shipping orphan
+ * events into customer chains.
  */
 class LifecycleSchemaHashStabilityTest {
 
