@@ -154,7 +154,7 @@ message CanonicalReport {
 message EventManifestEntry {
   bytes  event_hash       = 1;   // 32-byte canonical event hash
   bytes  payload_digest   = 2;   // SHA-256 of the raw event payload
-  string event_type       = 3;   // e.g. "ai.inference", "human.oversight"
+  string event_type       = 3;   // e.g. "ai.inference", "ai.oversight"
   bytes  schema_hash      = 4;   // 32-byte SHA-256 of schema bytes
   int64  hlc              = 5;
   string hlc_utc          = 6;   // ISO-8601 UTC mirror of hlc

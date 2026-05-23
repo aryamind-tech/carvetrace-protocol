@@ -197,7 +197,7 @@ class CarveReportProtoRoundtripTest {
                                         .build())
                         .addEventManifest(
                                 EventManifestEntry.newBuilder()
-                                        .setEventType("human.oversight")
+                                        .setEventType("ai.oversight")
                                         .setChainSeq(1)
                                         .build())
                         .build();
@@ -211,7 +211,7 @@ class CarveReportProtoRoundtripTest {
                         .addEventManifest(
                                 EventManifestEntry.newBuilder()
                                         .setChainSeq(1)
-                                        .setEventType("human.oversight")
+                                        .setEventType("ai.oversight")
                                         .build())
                         .setPeriodFromUtc("2026-05-15T00:00:00Z")
                         .setProducerShardId(3)

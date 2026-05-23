@@ -356,7 +356,7 @@ class RebrandWireEquivalenceTest {
                                 .build())
                 .addCountsByEventType(
                         OperationalSummary.EventTypeCount.newBuilder()
-                                .setEventType("human.oversight")
+                                .setEventType("ai.oversight")
                                 .setCount(500L)
                                 .build())
                 .addModelDistribution(
