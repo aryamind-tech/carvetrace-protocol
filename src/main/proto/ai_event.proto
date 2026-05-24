@@ -100,7 +100,7 @@ message AiInferenceEvent {
     string decision              = 4;
     double confidence            = 5;
     int64  inference_hlc         = 6;
-    string subject_pseudonym     = 7;  // already pseudonymized
+    string subject_pseudonym     = 7;  // @PII (already pseudonymized upstream)
     repeated string reason_codes = 8;
     bytes  context_hash          = 9;  // 32 bytes when present, empty otherwise
     reserved 100 to 127;
