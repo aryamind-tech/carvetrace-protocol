@@ -2,7 +2,7 @@ name: snapshot-publish
 
 # Publishes 0.1.0-SNAPSHOT artifacts to GitHub Packages on every push to
 # main. Downstream repos (carvetrace-store, carvetrace-witness, carvetrace-cli, carvetrace-verify,
-# carvetrace-sdk-java-core, carvetrace-sdk-java-pro, …) consume these via their <repositories>
+# carvetrace-sdk-java, carvetrace-sdk-java, …) consume these via their <repositories>
 # entry pointing at https://maven.pkg.github.com/aryamind-tech/carvetrace-protocol.
 #
 # Auth: GITHUB_TOKEN (auto-provisioned, packages:write).
