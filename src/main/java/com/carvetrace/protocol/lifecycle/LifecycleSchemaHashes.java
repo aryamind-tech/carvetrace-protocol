@@ -16,6 +16,7 @@
 package com.carvetrace.protocol.lifecycle;
 
 import com.carvetrace.protocol.ai.proto.AiInferenceEvent;
+import com.carvetrace.protocol.ai.proto.AiSessionEvent;
 import com.carvetrace.protocol.ai.proto.BiasMonitoringEvent;
 import com.carvetrace.protocol.ai.proto.BiometricMatchEvent;
 import com.carvetrace.protocol.ai.proto.DatasetReferenceEvent;
@@ -108,6 +109,15 @@ public final class LifecycleSchemaHashes {
     /** Schema hash for {@link BiometricMatchEvent}. AI Act Article 12.2(c) + 12.4. */
     public static final byte[] BIOMETRIC_MATCH =
             computeForMessage(BiometricMatchEvent.getDescriptor());
+
+    /**
+     * Schema hash for {@link AiSessionEvent} — the envelope wrapping {@code AiSessionStarted} /
+     * {@code AiSessionEnded} oneof. AI Act Article 12.2(a) operator-identification family. The CLI
+     * session-* commands write {@code AiSessionEvent.toByteArray()} as payload, so the schema_hash
+     * pinning the chain claim must reflect that wrapper type, not the inner started/ended
+     * sub-message.
+     */
+    public static final byte[] AI_SESSION_EVENT = computeForMessage(AiSessionEvent.getDescriptor());
 
     // --- CARVETRACE.V04.RICH_REPORTS Phase 1 — first-class decoder schema hashes ---
     // Three additional AI event types decoded by the v0.4 rich-reports PayloadDecoderService.
