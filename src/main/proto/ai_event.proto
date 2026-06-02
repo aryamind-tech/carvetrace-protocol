@@ -93,17 +93,80 @@ option java_outer_classname = "AiEventProto";
 //     vector, prompt, ...). 32 bytes when present, empty when absent.
 //
 // .ctp persisted — DO NOT renumber, DO NOT reuse field numbers.
+//
+// Fields 10-15 (CARVETRACE.LLM.PARITY 2026-06-02 — pre-launch enrichment) :
+//
+// - input_blob_hash / output_blob_hash (32 bytes each) : SHA-256 of the EXACT
+//     model input + model output bytes. Together they form the cryptographic
+//     couple that proves "these input bytes produced these output bytes" —
+//     independent of the structured fields above which may be operator-
+//     declared post-hoc extractions. The blobs themselves live off-chain
+//     (typically in the producer's blob store) ; the hashes pin them to this
+//     event's signature.
+//
+// - input_blob_storage_uri / output_blob_storage_uri (optional strings) :
+//     off-chain pointers (s3:// , file:// , http://, …) where the blobs are
+//     retrievable. NOT covered by the hash semantically — they are mere
+//     pointers — but they are still inside the signed payload so an auditor
+//     can prove the producer declared THIS pointer at decision time.
+//
+// - governing_policy_hash (32 bytes optional) : SHA-256 of the policy /
+//     guardrail document active at the moment of the decision. Lets an
+//     auditor prove "policy version X was in force when this inference ran"
+//     by comparing this hash to the producer's policy archive.
+//
+// - decision_source (DecisionSource enum) : provenance of the structured
+//     decision/confidence/reason_codes fields. Distinguishes "operator
+//     extracted these from the raw output" from "the model emitted them
+//     natively (e.g. JSON mode / function calling)" from "no structured
+//     extraction was supplied (opaque-only mode)". Decoders use this to
+//     surface "(opaque output, no operator-declared decision)" honestly
+//     instead of treating an empty `decision` as garbage.
 message AiInferenceEvent {
-    string model_id              = 1;
-    bytes  model_version_hash    = 2;  // 32 bytes
-    string input_data_reference  = 3;  // @PII — pseudonymize before write
-    string decision              = 4;
-    double confidence            = 5;
-    int64  inference_hlc         = 6;
-    string subject_pseudonym     = 7;  // @PII (already pseudonymized upstream)
-    repeated string reason_codes = 8;
-    bytes  context_hash          = 9;  // 32 bytes when present, empty otherwise
+    string model_id                  = 1;
+    bytes  model_version_hash        = 2;  // 32 bytes
+    string input_data_reference      = 3;  // @PII — pseudonymize before write
+    string decision                  = 4;  // operator/model-supplied — see decision_source
+    double confidence                = 5;  // operator/model-supplied — see decision_source
+    int64  inference_hlc             = 6;
+    string subject_pseudonym         = 7;  // @PII (already pseudonymized upstream)
+    repeated string reason_codes     = 8;  // operator/model-supplied — see decision_source
+    bytes  context_hash              = 9;  // 32 bytes when present, empty otherwise
+
+    // CARVETRACE.LLM.PARITY 2026-06-02 — pre-launch enrichment.
+    bytes  input_blob_hash           = 10; // 32 bytes — SHA-256 of model input bytes
+    bytes  output_blob_hash          = 11; // 32 bytes — SHA-256 of model output bytes
+    string input_blob_storage_uri    = 12; // optional off-chain pointer for input
+    string output_blob_storage_uri   = 13; // optional off-chain pointer for output
+    bytes  governing_policy_hash     = 14; // 32 bytes optional — policy doc hash at decision time
+    DecisionSource decision_source   = 15; // provenance of decision/confidence/reason_codes
+
     reserved 100 to 127;
+}
+
+// Provenance of the structured decision fields (decision, confidence,
+// reason_codes). Lets decoders distinguish "operator-declared extraction
+// of opaque model output" from "model natively produced structured output"
+// from "no structured extraction supplied — opaque-only".
+enum DecisionSource {
+    // proto3 default (= 0). Emitted when the producer did NOT declare a
+    // structured extraction — i.e. opaque-only mode. Decoders MUST NOT treat
+    // an empty `decision` string as garbage when this is the source ; they
+    // emit a first-class "opaque output, no operator-declared decision"
+    // record so the event remains visible without lying about decoded fields.
+    DECISION_SOURCE_NOT_DECLARED         = 0;
+
+    // Operator extracted decision/confidence/reason_codes from the raw model
+    // output (parsing JSON, regex, post-processing, …). The operator owns the
+    // mapping and its accuracy ; CarveTrace records the declaration without
+    // verifying it.
+    DECISION_SOURCE_OPERATOR_DECLARED    = 1;
+
+    // The model emitted structured fields natively (JSON mode, function
+    // calling, constrained decoding, …). The operator passes them through
+    // verbatim. The blob_hash still binds the raw output ; the structured
+    // fields are the model's own.
+    DECISION_SOURCE_MODEL_NATIVE         = 2;
 }
 
 // =====================================================================
