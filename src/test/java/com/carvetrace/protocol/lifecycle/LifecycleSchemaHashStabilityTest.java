@@ -43,8 +43,17 @@ class LifecycleSchemaHashStabilityTest {
 
     @Test
     void ai_inference_schema_hash_is_stable() {
+        // Re-pinned 2026-06-03 after the CARVETRACE.LLM.PARITY enrichment (2026-06-02) added
+        // input_blob_hash / output_blob_hash / governing_policy_hash / decision_source to
+        // AiInferenceEvent, rotating the descriptor SHA-256 from
+        // 00902b99c6634bf573d1971923443d4699409b0e651f68459dd9eb974f09d494 (pre-LLM.PARITY)
+        // to the value below. The Python sibling pin in carvetrace-sdk-python's
+        // tests/test_schema_hash_alignment.py was updated in Piece 3 Phase 0 (carvetrace-
+        // samples@520516c) ; this is the symmetric Java-side update. The historical rotation
+        // already orphaned any pre-LLM.PARITY chains at the time of the proto edit — this
+        // test reflects current truth, NOT an additional rotation.
         assertEquals(
-                "00902b99c6634bf573d1971923443d4699409b0e651f68459dd9eb974f09d494",
+                "2442b2d878721e9469657a56566b7d8262a5bea984de322e46e14b92bd49bf3a",
                 hex(LifecycleSchemaHashes.AI_INFERENCE),
                 "AiInferenceEvent schema_hash drifted — chain events written with the OLD hash"
                         + " would become decode-orphans. Did the .proto change?");
