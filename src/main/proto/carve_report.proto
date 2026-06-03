@@ -269,6 +269,13 @@ message FrameworkMapping {
   // standard is in DIS ballot at the time of v0.4 ; sub-message
   // shape may grow once the final clauses publish).
   Iso24970Mapping  iso_24970     = 4;
+  // EU AI Act Article 14 (human oversight) coverage assertion.
+  // Distinct from Article12Mapping because the underlying CONTRACT is
+  // different : Article 14 coverage is gated on cryptographic binding of
+  // each oversight event to its inference referent (Piece 1's
+  // OversightBindingVerifier). UNBOUND oversights are enumerated GAPs, not
+  // coverage — see Article14Mapping below.
+  Article14Mapping article_14    = 5;
 
   message Article12Mapping {
     // E.g. ["12.1", "12.2(a)", "12.2(c)", "12.3", "12.4"]. The
@@ -279,6 +286,48 @@ message FrameworkMapping {
     // Per-subsection event counts. Same ordering as
     // subsections_covered. Empty = unknown.
     repeated int32  events_per_subsection = 2;
+  }
+
+  // EU AI Act Article 14 (human oversight) — first-class binding-gated
+  // coverage. Each subsection's claim is BACKED by at least one
+  // HumanOversightEvent whose inference_event_hash provably resolves to
+  // an ai.inference event on the same chain (Piece 1's contract). The
+  // per-subsection oversight_event_hashes list lets the prospect SPOT-CHECK
+  // any subsection by running the existing WASM-exposed
+  // `verify_oversight_binding` on the bundle's raw/events.proto — the
+  // aggregation here is CHECKABLE, not asserted.
+  //
+  // Unbound, dangling, or wrong-type oversights are reported as GAPs in
+  // the surrounding Article14Audit verdict, NOT as coverage. Presence of
+  // a HumanOversightEvent is necessary but NOT sufficient for coverage.
+  message Article14Mapping {
+    // E.g. ["14.4(a)", "14.4(c)", "14.4(d)"]. The subsections covered
+    // by bound-verified oversight events in this report's period. Same
+    // descriptive-not-legal-opinion contract as Article12Mapping.
+    repeated string subsections_covered = 1;
+    // Per-subsection bound-verified oversight event counts. Same
+    // ordering as subsections_covered. Empty = unknown.
+    repeated int32  events_per_subsection = 2;
+    // Per-subsection list of 32-byte oversight event hashes that backed
+    // the claim. Same ordering as subsections_covered : entry i lists
+    // the hashes for subsections_covered[i]. Lets the prospect
+    // independently re-verify any claim via WASM verify_oversight_binding.
+    // Empty per-subsection list = aggregation present but evidence list
+    // not surfaced (operator privacy choice ; the claim is then
+    // ASSERTED, not CHECKABLE).
+    repeated SubsectionEvidence per_subsection_evidence = 3;
+    // Number of HumanOversightEvent records observed in period that
+    // FAILED the binding verifier (unbound, dangling, wrong-type).
+    // These are gaps, not coverage. The detailed reasons are in the
+    // enclosing Article14Audit verdict ; this count gives the
+    // dashboard a quick "X bound, Y unbound" headline.
+    int32 unbound_oversight_count = 4;
+
+    message SubsectionEvidence {
+      // 32-byte chain event hashes of the bound-verified
+      // HumanOversightEvents that backed this subsection's claim.
+      repeated bytes oversight_event_hashes = 1;
+    }
   }
 
   message NistAiRmfMapping {
